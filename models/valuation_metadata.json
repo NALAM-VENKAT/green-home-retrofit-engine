@@ -1,0 +1,22 @@
+{
+  "held_out_test_n": 35,
+  "trained_ridge_model": {
+    "alpha": 0.1,
+    "mae_gbp": 39750.54,
+    "rmse_gbp": 53431.5,
+    "r2_score": 0.9072
+  },
+  "simple_baseline": {
+    "name": "Regional / Property Type Mean",
+    "mae_gbp": 57874.25,
+    "rmse_gbp": 77166.37,
+    "r2_score": 0.8065
+  },
+  "outperformance_margin": {
+    "mae_improvement_gbp": 18123.71,
+    "mae_improvement_pct": 31.3,
+    "rmse_improvement_gbp": 23734.87,
+    "rmse_improvement_pct": 30.8,
+    "r2_explained_variance_gain": 0.1007
+  }
+}

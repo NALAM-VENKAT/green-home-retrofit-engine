@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lloyds Green Home Score & Retrofit Recommendation Engine | Team 236</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --lloyds-green: #006A4E;
+      --lloyds-dark: #004D38;
+      --lloyds-light: #E8F5E9;
+      --lloyds-gold: #D4AF37;
+    }
+    .bg-lloyds { background-color: var(--lloyds-green); }
+    .bg-lloyds-dark { background-color: var(--lloyds-dark); }
+    .text-lloyds { color: var(--lloyds-green); }
+    .border-lloyds { border-color: var(--lloyds-green); }
+    .badge-data { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* Neatly Formatted Markdown Aesthetics */
+    .markdown-content h3 { font-size: 1.15rem; font-weight: 800; color: #111827; margin-bottom: 0.75rem; border-bottom: 2px solid var(--lloyds-light); padding-bottom: 0.25rem; }
+    .markdown-content h4 { font-size: 0.95rem; font-weight: 700; color: var(--lloyds-green); margin-top: 1.25rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+    .markdown-content p { margin-bottom: 0.75rem; line-height: 1.6; }
+    .markdown-content strong { color: #111827; font-weight: 700; }
+    .markdown-content em { font-style: italic; color: #4b5563; }
+    .markdown-content ul { list-style-type: none; padding-left: 0.25rem; margin-bottom: 1rem; }
+    .markdown-content ul li { position: relative; padding-left: 1.25rem; margin-bottom: 0.5rem; line-height: 1.5; }
+    .markdown-content ul li::before { content: '•'; color: var(--lloyds-green); position: absolute; left: 0; top: 0; font-size: 1.25rem; line-height: 1.1; }
+    .markdown-content table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 1.25rem 0; border: 1px solid #e5e7eb; border-radius: 0.75rem; overflow: hidden; font-size: 0.85rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03); }
+    .markdown-content th { background-color: var(--lloyds-light); color: var(--lloyds-dark); font-weight: 600; text-align: left; padding: 0.75rem 1rem; border-bottom: 1px solid #d1d5db; }
+    .markdown-content td { padding: 0.75rem 1rem; border-bottom: 1px solid #f3f4f6; color: #374151; }
+    .markdown-content tr:last-child td { border-bottom: none; }
+    .markdown-content tr:nth-child(even) { background-color: #f9fafb; transition: background-color 0.2s ease; }
+    .markdown-content tr:hover { background-color: #f3f4f6; }
+    .markdown-content hr { border: 0; border-top: 1px dashed #d1d5db; margin: 1.5rem 0; }
+    
+    .score-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .score-highly-efficient { background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .score-good { background: rgba(34, 197, 94, 0.15); color: #16a34a; border: 1px solid rgba(34, 197, 94, 0.3); }
+    .score-moderate { background: rgba(234, 179, 8, 0.15); color: #ca8a04; border: 1px solid rgba(234, 179, 8, 0.3); }
+    .score-poor { background: rgba(249, 115, 22, 0.15); color: #ea580c; border: 1px solid rgba(249, 115, 22, 0.3); }
+    .score-very-poor { background: rgba(239, 68, 68, 0.15); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+    .suitability-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .suitability-high { background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .suitability-medium { background: rgba(234, 179, 8, 0.15); color: #ca8a04; border: 1px solid rgba(234, 179, 8, 0.3); }
+    .suitability-low { background: rgba(249, 115, 22, 0.15); color: #ea580c; border: 1px solid rgba(249, 115, 22, 0.3); }
+    .suitability-na { background: rgba(156, 163, 175, 0.15); color: #6b7280; border: 1px solid rgba(156, 163, 175, 0.3); }
+
+    /* A calmer, more legible visual foundation for decision-heavy energy data. */
+    html { background: #f4f7f5; }
+    body {
+      background: radial-gradient(circle at top right, #e3f3ec 0, transparent 34rem), #f4f7f5;
+      color: #172b23;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: -0.01em;
+    }
+    button, a, input, select { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(0, 106, 78, 0.28);
+      outline-offset: 2px;
+    }
+    header { box-shadow: 0 8px 24px rgba(0, 77, 56, 0.14); }
+    header nav { scrollbar-width: none; }
+    header nav::-webkit-scrollbar { display: none; }
+    .nav-route-btn { white-space: nowrap; }
+    main { min-height: calc(100vh - 180px); }
+    .router-view { animation: surface-enter 220ms ease-out; }
+    @keyframes surface-enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .page-hero {
+      background: linear-gradient(120deg, #ffffff 0%, #f0f8f4 100%) !important;
+      border-color: #dbe8e1 !important;
+      box-shadow: 0 10px 30px rgba(17, 55, 39, 0.06) !important;
+    }
+    .metric-card {
+      border-color: #e0e9e4 !important;
+      box-shadow: 0 6px 18px rgba(20, 54, 39, 0.045) !important;
+    }
+    .dashboard-summary-panel {
+      padding: 1rem;
+      border: 1px solid #cfe5d9;
+      border-radius: 1.25rem;
+      background: #eaf5ef;
+    }
+    .dashboard-homes-panel {
+      padding: 1.25rem;
+      border: 1px solid #dce6e1;
+      border-radius: 1.25rem;
+      background: #edf1ef;
+    }
+    .property-card {
+      position: relative;
+      min-height: 278px;
+      border-color: #dce8e1 !important;
+      box-shadow: 0 8px 22px rgba(20, 54, 39, 0.055) !important;
+    }
+    .property-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 4px;
+      background: #0b7a5d;
+      border-radius: 1rem 0 0 1rem;
+      opacity: 0;
+      transition: opacity 160ms ease;
+    }
+    .property-card:hover::before, .property-card:focus-visible::before { opacity: 1; }
+    .retrofit-toggle-card {
+      min-height: 190px;
+      border-color: #dce8e1 !important;
+      box-shadow: 0 5px 16px rgba(20, 54, 39, 0.04);
+    }
+    .retrofit-toggle-card:has(input:checked) {
+      border-color: #087558 !important;
+      background: linear-gradient(145deg, #f4fbf7 0%, #e7f6ee 100%);
+      box-shadow: 0 8px 22px rgba(0, 106, 78, 0.12);
+    }
+    .retrofit-toggle-card:has(input:checked)::after {
+      content: "Selected";
+      position: absolute;
+      right: 2.6rem;
+      top: 1rem;
+      color: #006a4e;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    input:not([type="checkbox"]), select {
+      min-height: 44px;
+      border-color: #cbd9d1 !important;
+      background-color: #fff;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    input:not([type="checkbox"]):focus, select:focus {
+      border-color: #007a5b !important;
+      box-shadow: 0 0 0 3px rgba(0, 106, 78, 0.1);
+      outline: none;
+    }
+    @media (max-width: 767px) {
+      header .max-w-7xl > div:first-child { height: auto; min-height: 4.5rem; padding-top: 0.625rem; padding-bottom: 0.625rem; }
+      header .max-w-7xl > div:first-child > div:first-child { min-width: 0; }
+      header .max-w-7xl > div:first-child > div:first-child > div:last-child { min-width: 0; }
+      header .max-w-7xl > div:first-child > div:first-child > div:last-child > div { font-size: 0.95rem; line-height: 1.1rem; }
+      header .max-w-7xl > div:first-child > div:first-child p, header .font-mono { display: none; }
+      header nav { padding-top: 0.375rem; }
+      .nav-route-btn { padding: 0.55rem 0.8rem !important; font-size: 0.78rem; }
+      .page-hero { padding: 1.35rem !important; }
+      .property-card { min-height: 0; }
+      .retrofit-toggle-card { min-height: 168px; }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col font-sans">
+
+  <!-- Header / Navigation Bar with Clear Routes -->
+  <header id="app_header" class="bg-lloyds text-white shadow-md sticky top-0 z-50 hidden">
+    <div class="max-w-[96rem] mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center min-h-[4rem] py-2 gap-x-3 gap-y-2">
+        <div class="flex items-center space-x-3 cursor-pointer" onclick="navigateTo(homeRoute())">
+          <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-lloyds font-bold text-xl shadow">
+            <i class="fa-solid fa-horse-head"></i>
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="font-bold text-lg tracking-wide">LLOYDS BANKING GROUP</span>
+              <span class="bg-emerald-800 text-xs px-2 py-0.5 rounded font-mono">TEAM 236</span>
+            </div>
+            <p class="text-xs text-emerald-100">Green Home Score & Retrofit Recommendation Engine</p>
+          </div>
+        </div>
+
+        <!-- Navigation Route Tabs (Distinct URL-driven paths!) -->
+        <nav class="order-3 flex w-full space-x-1 overflow-x-auto rounded-xl border border-emerald-800/60 p-1 text-sm font-medium md:order-none md:ml-auto md:w-auto">
+          <a href="/dashboard" onclick="routeEvent(event, '/dashboard')" id="nav_dashboard" data-role-nav="homeowner" class="nav-route-btn px-4 py-2 rounded-lg bg-white text-lloyds font-semibold shadow-sm transition">
+            <i class="fa-solid fa-grip mr-1.5"></i> Homeowner Properties
+          </a>
+          <a href="/property/new" onclick="routeEvent(event, '/property/new')" id="nav_new_property" data-role-nav="homeowner" class="nav-route-btn px-4 py-2 rounded-lg text-emerald-100 transition">
+            <i class="fa-solid fa-plus-circle mr-1.5"></i> Add New House
+          </a>
+          <a href="/admin" onclick="routeEvent(event, '/admin')" id="nav_admin" data-role-nav="admin" class="nav-route-btn px-4 py-2 rounded-lg text-emerald-100 transition">
+            <i class="fa-solid fa-building-columns mr-1.5"></i> Admin Portfolio Portal
+          </a>
+          <a href="/methodology" onclick="routeEvent(event, '/methodology')" id="nav_methodology" data-role-nav="homeowner" class="nav-route-btn px-4 py-2 rounded-lg text-emerald-100 transition">
+            <i class="fa-solid fa-book-bookmark mr-1.5"></i> Standards & Methodology
+          </a>
+        </nav>
+
+        <!-- User / Auth Bar -->
+        <div class="order-2 ml-auto flex items-center space-x-3 md:order-none md:ml-0">
+          <div id="userBadge" class="hidden md:flex items-center space-x-2 bg-emerald-900/60 px-3 py-1.5 rounded-lg border border-emerald-700/50">
+            <i class="fa-solid fa-circle-user text-emerald-300"></i>
+            <div class="text-xs text-left">
+              <div id="userNameDisplay" class="font-semibold text-white">Sarah Jenkins</div>
+              <div id="userRoleDisplay" class="text-emerald-300 text-[10px] uppercase font-bold tracking-wider">Homeowner</div>
+            </div>
+          </div>
+
+          <button onclick="logout()" class="text-emerald-200 hover:text-white text-xs px-2 py-1.5 transition" title="Sign out" aria-label="Sign out">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Router View Outlet -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Authentication entry point. A session is validated before any role-specific route is shown. -->
+    <section id="view_login" class="router-view hidden min-h-[72vh] items-center justify-center py-8" aria-labelledby="login_title">
+      <div class="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-xl shadow-emerald-950/10 md:grid-cols-5">
+        <div class="bg-lloyds p-8 text-white md:col-span-2">
+          <div class="mb-8 flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-xl text-lloyds shadow">
+            <i class="fa-solid fa-horse-head"></i>
+          </div>
+          <span class="badge-data rounded bg-emerald-700 px-2 py-1 font-bold text-emerald-50">Secure workspace</span>
+          <h1 id="login_title" class="mt-3 text-3xl font-black leading-tight">The right view for the right role.</h1>
+          <p class="mt-3 text-sm leading-6 text-emerald-100">Homeowners manage their own properties and retrofit plans. Risk officers see only de-identified portfolio analytics.</p>
+          <div class="mt-8 border-t border-emerald-700 pt-5 text-xs leading-5 text-emerald-100">
+            <i class="fa-solid fa-shield-halved mr-1"></i> Your role determines the routes and data available in this session.
+          </div>
+        </div>
+        <div class="p-8 md:col-span-3">
+          <p class="badge-data font-bold text-lloyds">Sign in</p>
+          <h2 class="mt-1 text-2xl font-black text-gray-900">Welcome back</h2>
+          <p class="mt-1 text-sm text-gray-500">Use your Lloyds Green Home credentials to continue.</p>
+          <form class="mt-7 space-y-4" onsubmit="handleLoginFormSubmit(event)">
+            <div>
+              <label for="login_username" class="mb-1 block text-sm font-semibold text-gray-700">Username</label>
+              <input id="login_username" name="username" autocomplete="username" required class="w-full rounded-xl border border-gray-300 px-3 py-2.5" placeholder="Enter your username">
+            </div>
+            <div>
+              <label for="login_password" class="mb-1 block text-sm font-semibold text-gray-700">Password</label>
+              <input id="login_password" name="password" type="password" autocomplete="current-password" required class="w-full rounded-xl border border-gray-300 px-3 py-2.5" placeholder="Enter your password">
+            </div>
+            <p id="login_error" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert"></p>
+            <button id="login_submit" type="submit" class="flex w-full items-center justify-center gap-2 rounded-xl bg-lloyds px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-lloyds-dark">
+              <i class="fa-solid fa-arrow-right-to-bracket"></i><span>Sign in securely</span>
+            </button>
+          </form>
+          <p class="mt-4 text-center text-sm text-gray-600">
+            New here?
+            <a href="/register" onclick="routeEvent(event, '/register')" class="font-bold text-lloyds underline">Create an account</a>
+          </p>
+          <div class="mt-6 border-t border-gray-100 pt-4">
+            <p class="text-xs font-semibold text-gray-500">Demo access</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button type="button" onclick="fillDemoCredentials('homeowner_demo')" class="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100">Use homeowner demo</button>
+              <button type="button" onclick="fillDemoCredentials('admin_demo')" class="rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100">Use admin demo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view_register" class="router-view hidden min-h-[72vh] items-center justify-center py-8" aria-labelledby="register_title">
+      <div class="w-full max-w-xl rounded-3xl border border-emerald-100 bg-white p-8 shadow-xl shadow-emerald-950/10">
+        <span class="badge-data font-bold text-lloyds">Create account</span>
+        <h1 id="register_title" class="mt-1 text-2xl font-black text-gray-900">Start with your home</h1>
+        <p class="mt-1 text-sm text-gray-500">Create a homeowner account. You can add your property after signing up.</p>
+        <form class="mt-6 space-y-4" onsubmit="handleRegisterFormSubmit(event)">
+          <div>
+            <label for="register_full_name" class="mb-1 block text-sm font-semibold text-gray-700">Full name</label>
+            <input id="register_full_name" name="full_name" autocomplete="name" required maxlength="100" class="w-full rounded-xl border border-gray-300 px-3 py-2.5" placeholder="Enter your full name">
+          </div>
+          <div>
+            <label for="register_username" class="mb-1 block text-sm font-semibold text-gray-700">Username</label>
+            <input id="register_username" name="username" autocomplete="username" required minlength="3" maxlength="32" class="w-full rounded-xl border border-gray-300 px-3 py-2.5" placeholder="Choose a username">
+          </div>
+          <div>
+            <label for="register_email" class="mb-1 block text-sm font-semibold text-gray-700">Email</label>
+            <input id="register_email" name="email" type="email" autocomplete="email" required maxlength="254" class="w-full rounded-xl border border-gray-300 px-3 py-2.5" placeholder="you@example.com">
+          </div>
+          <div>
+            <label for="register_password" class="mb-1 block text-sm font-semibold text-gray-700">Password</label>
+            <input id="register_password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128" class="w-full rounded-xl border border-gray-300 px-3 py-2.5" placeholder="At least 8 characters">
+          </div>
+          <div>
+            <label for="register_password_confirm" class="mb-1 block text-sm font-semibold text-gray-700">Confirm password</label>
+            <input id="register_password_confirm" name="password_confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="128" class="w-full rounded-xl border border-gray-300 px-3 py-2.5" placeholder="Re-enter your password">
+          </div>
+          <p id="register_error" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert"></p>
+          <button id="register_submit" type="submit" class="flex w-full items-center justify-center gap-2 rounded-xl bg-lloyds px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-lloyds-dark">
+            <i class="fa-solid fa-user-plus"></i><span>Create account</span>
+          </button>
+        </form>
+        <p class="mt-4 text-center text-sm text-gray-600">
+          Already have an account?
+          <a href="/login" onclick="routeEvent(event, '/login')" class="font-bold text-lloyds underline">Sign in</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- ROUTE 1: /dashboard (Homeowner Dashboard - Graphical!)   -->
+    <!-- ======================================================== -->
+    <div id="view_dashboard" class="router-view space-y-6">
+      <section class="dashboard-summary-panel space-y-4">
+      <!-- Portfolio Hero Banner -->
+      <div class="page-hero bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <span class="badge-data px-2 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800">Homeowner Portfolio Overview</span>
+          <h1 class="text-2xl font-black text-gray-900 mt-1">Your Residential Properties</h1>
+          <p class="text-xs text-gray-500 mt-0.5">Track energy efficiency ratings, metered carbon, and tailored retrofit opportunities.</p>
+        </div>
+        <div class="flex items-center space-x-3">
+          <button onclick="navigateTo('/property/new')" class="bg-lloyds hover:bg-lloyds-dark text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center space-x-2">
+            <i class="fa-solid fa-plus"></i>
+            <span>Add New House</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Summary KPI Row -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="metric-card bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+          <span class="text-[11px] text-gray-400 block font-medium">Owned Properties</span>
+          <span id="dash_total_props" class="text-2xl font-black text-gray-900 mt-1 block">--</span>
+          <span class="text-[10px] text-gray-500">In your account</span>
+        </div>
+        <div class="metric-card bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+          <span class="text-[11px] text-gray-400 block font-medium">Average Green Score</span>
+          <span id="dash_avg_score" class="text-2xl font-black text-lloyds mt-1 block">--</span>
+          <span class="text-[10px] text-gray-500">Out of 100</span>
+        </div>
+        <div class="metric-card bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+          <span class="text-[11px] text-gray-400 block font-medium">Total Operational Carbon</span>
+          <span id="dash_total_carbon" class="text-2xl font-black text-gray-800 mt-1 block">--</span>
+          <span class="text-[10px] text-gray-500">tonnes CO₂e / year</span>
+        </div>
+        <div class="metric-card bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+          <span class="text-[11px] text-gray-400 block font-medium">Max Abatement Potential</span>
+          <span id="dash_max_potential" class="text-2xl font-black text-emerald-700 mt-1 block">--</span>
+          <span class="text-[10px] text-emerald-600 font-semibold">Purchased energy</span>
+        </div>
+      </div>
+      </section>
+
+      <!-- Graphical Property Cards Grid -->
+      <section class="dashboard-homes-panel">
+      <div id="dash_properties_grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Rendered dynamically -->
+      </div>
+      </section>
+    </div>
+
+
+    <!-- ======================================================== -->
+    <!-- ROUTE 2: /property/:id (Detailed View & Simulation)      -->
+    <!-- ======================================================== -->
+    <div id="view_property_detail" class="router-view hidden space-y-6">
+
+      <!-- Header with Back & Actions -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+        <div class="flex items-center space-x-3">
+          <button onclick="navigateTo(isAdminAssetView ? '/admin' : '/dashboard')" class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition" aria-label="Back to properties">
+            <i class="fa-solid fa-arrow-left"></i>
+          </button>
+          <div>
+            <div class="flex items-center space-x-2">
+              <h2 id="det_prop_title" class="text-lg font-bold text-gray-900">Property Details</h2>
+              <span id="det_prop_epc" class="text-xs font-bold px-2 py-0.5 rounded bg-gray-100 text-gray-800 font-mono">EPC D</span>
+              <span id="det_readonly_badge" class="hidden text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700"><i class="fa-solid fa-lock mr-1"></i>Read-only asset</span>
+            </div>
+            <p id="det_prop_subtitle" class="text-xs text-gray-500">Semi-detached · South East · 95 m²</p>
+          </div>
+        </div>
+
+        <div id="det_edit_actions" class="flex items-center space-x-2">
+          <button onclick="editCurrentProperty()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold px-3 py-2 rounded-lg border border-gray-300 transition flex items-center space-x-1.5">
+            <i class="fa-solid fa-pen-to-square"></i>
+            <span>Edit Property</span>
+          </button>
+          <button onclick="deleteCurrentProperty()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold px-3 py-2 rounded-lg border border-rose-200 transition flex items-center space-x-1.5">
+            <i class="fa-solid fa-trash-can"></i>
+            <span>Delete</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Detail Page Sub-Tabs -->
+      <div class="flex space-x-2 border-b border-gray-200 pb-2 text-xs font-bold">
+        <button onclick="switchDetailTab('overview')" id="dtab_overview" class="px-4 py-2 rounded-lg bg-lloyds text-white shadow-sm transition">
+          <i class="fa-solid fa-chart-pie mr-1"></i> Overview & Score
+        </button>
+        <button onclick="switchDetailTab('simulator')" id="dtab_simulator" class="px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100 transition">
+          <i class="fa-solid fa-sliders mr-1"></i> What-If Simulator
+        </button>
+        <button onclick="switchDetailTab('recommendations')" id="dtab_recommendations" class="px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100 transition">
+          <i class="fa-solid fa-list-check mr-1"></i> Tailored Recommendations
+        </button>
+        <button onclick="switchDetailTab('explanation')" id="dtab_explanation" class="px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100 transition">
+          <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> AI Advisory
+        </button>
+      </div>
+
+      <!-- 1. Detail Overview Subtab -->
+      <div id="dview_overview" class="dview-pane space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+          <!-- Score Dial Card -->
+          <div class="md:col-span-5 bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex flex-col justify-between items-center text-center">
+            <div class="w-full flex justify-between items-start">
+              <span class="badge-data px-2 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800">SAP 10.2 Model</span>
+              <span id="det_provisional_badge" class="hidden text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-medium">Provisional</span>
+            </div>
+
+            <div class="relative w-44 h-44 my-4 flex items-center justify-center">
+              <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                <path class="text-gray-200" stroke-width="3.5" stroke="currentColor" fill="none"
+                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                <path id="det_score_circle" class="text-lloyds transition-all duration-1000 ease-out" stroke-dasharray="0, 100" stroke-width="3.8" stroke-linecap="round" stroke="currentColor" fill="none"
+                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              </svg>
+              <div class="absolute flex flex-col items-center">
+                <span id="det_score_num" class="text-5xl font-black text-gray-900 tracking-tight">--</span>
+                <span class="text-xs text-gray-500 font-medium">out of 100</span>
+              </div>
+            </div>
+
+            <div>
+              <span id="det_score_tier" class="score-badge score-moderate">Moderate</span>
+              <p id="det_tier_desc" class="text-xs text-gray-500 mt-1 max-w-xs"></p>
+            </div>
+
+            <div class="w-full border-t border-gray-100 pt-3 mt-4 flex justify-between text-xs text-gray-500">
+              <span>Data Completeness: <strong id="det_completeness" class="text-gray-800">100%</strong></span>
+              <span>Improvement Potential: <strong id="det_potential" class="text-emerald-700">+--%</strong></span>
+            </div>
+          </div>
+
+          <!-- Stats Grid & Inefficiencies -->
+          <div class="md:col-span-7 space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
+                <div class="text-[11px] text-gray-500 font-medium flex items-center justify-between">
+                  <span>Electricity</span> <i class="fa-solid fa-bolt text-yellow-500"></i>
+                </div>
+                <div id="det_elec_kwh" class="text-lg font-bold text-gray-900 mt-1">-- kWh</div>
+                <div id="det_elec_sub" class="text-[10px] text-gray-400">Annual usage</div>
+              </div>
+              <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
+                <div class="text-[11px] text-gray-500 font-medium flex items-center justify-between">
+                  <span>Natural Gas</span> <i class="fa-solid fa-fire text-blue-500"></i>
+                </div>
+                <div id="det_gas_kwh" class="text-lg font-bold text-gray-900 mt-1">-- kWh</div>
+                <div id="det_gas_sub" class="text-[10px] text-gray-400">Heating fuel</div>
+              </div>
+              <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
+                <div class="text-[11px] text-gray-500 font-medium flex items-center justify-between">
+                  <span>Annual Carbon</span> <i class="fa-solid fa-leaf text-emerald-500"></i>
+                </div>
+                <div id="det_carbon_tonnes" class="text-lg font-bold text-gray-900 mt-1">-- t</div>
+                <div class="text-[10px] text-emerald-600 font-semibold">DESNZ 2023</div>
+              </div>
+              <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
+                <div class="text-[11px] text-gray-500 font-medium">Energy Intensity</div>
+                <div id="det_intensity" class="text-lg font-bold text-gray-900 mt-1">-- kWh/m²</div>
+                <div class="text-[10px] text-gray-400">UK avg: ~180-220</div>
+              </div>
+              <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm col-span-2">
+                <div class="text-[11px] text-gray-500 font-medium flex items-center justify-between">
+                  <span>Hedonic Property Value</span> <i class="fa-solid fa-sterling-sign text-amber-500"></i>
+                </div>
+                <div id="det_value_est" class="text-lg font-bold text-gray-900 mt-1">£--</div>
+                <div id="det_value_range" class="text-[10px] text-gray-400">90% Range: £-- to £--</div>
+              </div>
+            </div>
+
+            <!-- Inefficiencies Card -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <h3 class="text-sm font-bold text-gray-800 mb-2 flex items-center space-x-1.5">
+                <i class="fa-solid fa-triangle-exclamation text-amber-500"></i>
+                <span>Diagnosed Energy Bottlenecks</span>
+              </h3>
+              <div id="det_inefficiencies_list" class="space-y-2 text-xs">
+                <!-- Inefficiencies populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7 Fixed Component Weights Breakdown -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <h3 class="text-base font-bold text-gray-900 mb-1">Fixed Component Breakdown (SAP 10.2 Weights)</h3>
+          <p class="text-xs text-gray-500 mb-4">Official invariant weights strictly summing to 100% (1.00).</p>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-gray-50 text-gray-500 border-b border-gray-200">
+                <tr>
+                  <th class="py-2.5 px-4 font-semibold">Component</th>
+                  <th class="py-2.5 px-4 font-semibold text-center">Weight</th>
+                  <th class="py-2.5 px-4 font-semibold text-center">Observed Sub-Score</th>
+                  <th class="py-2.5 px-4 font-semibold text-right">Contribution</th>
+                  <th class="py-2.5 px-4 font-semibold">Physical Standard</th>
+                </tr>
+              </thead>
+              <tbody id="det_subscores_table" class="divide-y divide-gray-100">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. What-If Simulator Subtab -->
+      <div id="dview_simulator" class="dview-pane hidden space-y-6">
+        <div class="bg-gradient-to-r from-emerald-800 to-teal-900 text-white p-6 rounded-2xl shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <span class="badge-data px-2 py-0.5 rounded bg-emerald-600/60 text-emerald-100 font-bold">Interactive Engineering Simulator</span>
+            <h3 class="text-xl font-bold mt-1">Simulate Selected Retrofit Packages</h3>
+            <p class="text-xs text-emerald-100 max-w-2xl mt-1">
+              Select any combination of the 5 interventions. The physics engine recalculates fuel interactions, heat pump trade-offs, carbon abatements, and hedonic property valuation impacts.
+            </p>
+          </div>
+          <button onclick="resetWhatIfToggles()" class="bg-white/10 hover:bg-white/20 text-white text-xs px-3.5 py-2 rounded-lg border border-white/20 transition flex items-center space-x-1.5 whitespace-nowrap">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>Reset to Baseline</span>
+          </button>
+        </div>
+
+        <!-- 5 Retrofit Toggles -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <!-- Roof Insulation -->
+          <label id="toggle_card_roof_insulation" class="retrofit-toggle-card cursor-pointer bg-white p-4 rounded-xl border-2 border-gray-200 hover:border-emerald-500 transition relative flex flex-col justify-between select-none">
+            <div>
+              <div class="flex justify-between items-start">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">Fabric</span>
+                <input type="checkbox" id="sim_chk_roof_insulation" onchange="runLiveSimulation()" class="w-4 h-4 text-emerald-600 rounded">
+              </div>
+              <h4 class="font-bold text-sm text-gray-900 mt-2">🏠 Loft Insulation</h4>
+              <p class="text-[11px] text-gray-500 mt-1">15% space heating gas demand reduction.</p>
+            </div>
+            <div class="mt-4 pt-2 border-t border-gray-100 text-xs flex justify-between font-semibold text-gray-700">
+              <span>Cost:</span> <span>£1,200</span>
+            </div>
+          </label>
+
+          <!-- Double Glazing -->
+          <label id="toggle_card_double_glazing" class="retrofit-toggle-card cursor-pointer bg-white p-4 rounded-xl border-2 border-gray-200 hover:border-emerald-500 transition relative flex flex-col justify-between select-none">
+            <div>
+              <div class="flex justify-between items-start">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">Fabric</span>
+                <input type="checkbox" id="sim_chk_double_glazing" onchange="runLiveSimulation()" class="w-4 h-4 text-emerald-600 rounded">
+              </div>
+              <h4 class="font-bold text-sm text-gray-900 mt-2">🪟 Double Glazing</h4>
+              <p class="text-[11px] text-gray-500 mt-1">10% space heating gas reduction.</p>
+            </div>
+            <div class="mt-4 pt-2 border-t border-gray-100 text-xs flex justify-between font-semibold text-gray-700">
+              <span>Cost:</span> <span>£4,500</span>
+            </div>
+          </label>
+
+          <!-- Smart Thermostat -->
+          <label id="toggle_card_smart_thermostat" class="retrofit-toggle-card cursor-pointer bg-white p-4 rounded-xl border-2 border-gray-200 hover:border-emerald-500 transition relative flex flex-col justify-between select-none">
+            <div>
+              <div class="flex justify-between items-start">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">Controls</span>
+                <input type="checkbox" id="sim_chk_smart_thermostat" onchange="runLiveSimulation()" class="w-4 h-4 text-emerald-600 rounded">
+              </div>
+              <h4 class="font-bold text-sm text-gray-900 mt-2">🌡️ Smart Thermostat</h4>
+              <p class="text-[11px] text-gray-500 mt-1">7.5% heating reduction via setback.</p>
+            </div>
+            <div class="mt-4 pt-2 border-t border-gray-100 text-xs flex justify-between font-semibold text-gray-700">
+              <span>Cost:</span> <span>£250</span>
+            </div>
+          </label>
+
+          <!-- Heat Pump -->
+          <label id="toggle_card_heat_pump" class="retrofit-toggle-card cursor-pointer bg-white p-4 rounded-xl border-2 border-gray-200 hover:border-emerald-500 transition relative flex flex-col justify-between select-none">
+            <div>
+              <div class="flex justify-between items-start">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded">Heating</span>
+                <input type="checkbox" id="sim_chk_heat_pump" onchange="runLiveSimulation()" class="w-4 h-4 text-emerald-600 rounded">
+              </div>
+              <h4 class="font-bold text-sm text-gray-900 mt-2">♨️ Heat Pump (ASHP)</h4>
+              <p class="text-[11px] text-gray-500 mt-1">Displaces 95% gas; adds SCOP 3.0 elec.</p>
+            </div>
+            <div class="mt-4 pt-2 border-t border-gray-100 text-xs flex justify-between font-semibold text-gray-700">
+              <span>Cost:</span> <span>£10,500</span>
+            </div>
+          </label>
+
+          <!-- Solar Panels -->
+          <label id="toggle_card_solar_panels" class="retrofit-toggle-card cursor-pointer bg-white p-4 rounded-xl border-2 border-gray-200 hover:border-emerald-500 transition relative flex flex-col justify-between select-none">
+            <div>
+              <div class="flex justify-between items-start">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">Renewables</span>
+                <input type="checkbox" id="sim_chk_solar_panels" onchange="runLiveSimulation()" class="w-4 h-4 text-emerald-600 rounded">
+              </div>
+              <h4 class="font-bold text-sm text-gray-900 mt-2">☀️ Solar PV (3.8 kWp)</h4>
+              <p class="text-[11px] text-gray-500 mt-1">Displaces 28% net grid electricity.</p>
+            </div>
+            <div class="mt-4 pt-2 border-t border-gray-100 text-xs flex justify-between font-semibold text-gray-700">
+              <span>Cost:</span> <span>£6,200</span>
+            </div>
+          </label>
+        </div>
+
+        <!-- Simulator Outcomes Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center mb-3">
+                <h3 class="text-sm font-bold text-gray-800">Score Impact</h3>
+                <span id="res_score_delta" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">+0 pts</span>
+              </div>
+              <div class="flex justify-around items-center my-4">
+                <div class="text-center">
+                  <span class="text-xs text-gray-400 block mb-1">Baseline</span>
+                  <span id="res_base_score" class="text-3xl font-black text-gray-700">--</span>
+                  <span id="res_base_tier" class="text-[10px] block font-bold text-gray-500 uppercase mt-0.5">--</span>
+                </div>
+                <div class="text-gray-300 text-xl"><i class="fa-solid fa-arrow-right"></i></div>
+                <div class="text-center">
+                  <span class="text-xs text-emerald-600 font-bold block mb-1">Post-Retrofit</span>
+                  <span id="res_post_score" class="text-3xl font-black text-lloyds">--</span>
+                  <span id="res_post_tier" class="text-[10px] block font-bold text-emerald-700 uppercase mt-0.5">--</span>
+                </div>
+              </div>
+            </div>
+            <div class="text-[11px] text-gray-500 border-t border-gray-100 pt-3">
+              Classification Change: <strong id="res_tier_change_text" class="text-gray-800 font-semibold">No change</strong>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex flex-col justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-gray-800 mb-2">Fuel-Specific Changes</h3>
+              <div class="space-y-3 my-2 text-xs">
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <span>Imported Electricity:</span>
+                    <span id="res_elec_delta" class="font-bold text-gray-800">--</span>
+                  </div>
+                  <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden flex">
+                    <div id="res_elec_bar" class="bg-blue-500 h-full" style="width: 50%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <span>Natural Gas:</span>
+                    <span id="res_gas_delta" class="font-bold text-gray-800">--</span>
+                  </div>
+                  <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden flex">
+                    <div id="res_gas_bar" class="bg-amber-500 h-full" style="width: 50%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="text-[11px] text-gray-500 border-t border-gray-100 pt-3 flex justify-between">
+              <span>Net Purchased Saving:</span>
+              <strong id="res_net_saving" class="text-emerald-700 font-bold">0 kWh/yr</strong>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <h3 class="text-sm font-bold text-gray-800">Carbon Abatement</h3>
+                <span id="res_carbon_pct" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">0% reduction</span>
+              </div>
+              <div class="text-center my-4">
+                <span class="text-xs text-gray-400 block">Annual Carbon Avoided</span>
+                <span id="res_carbon_saved_t" class="text-3xl font-black text-emerald-700">0.00</span>
+                <span class="text-xs text-gray-500 font-medium">tonnes CO₂e / year</span>
+              </div>
+            </div>
+            <div class="text-[11px] text-gray-500 border-t border-gray-100 pt-3 flex justify-between">
+              <span>Remaining Footprint:</span>
+              <strong id="res_carbon_remaining" class="text-gray-800 font-bold">-- t CO₂e/yr</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Property Value Card -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <h3 class="text-base font-bold text-gray-900 mb-2">Hedonic Property Valuation Impact (Model 3)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded-xl mb-4 text-xs">
+            <div>
+              <span class="text-gray-400 block">Baseline Valuation:</span>
+              <span id="res_val_base" class="text-lg font-bold text-gray-800">£--</span>
+            </div>
+            <div>
+              <span class="text-emerald-600 block">Scenario Valuation:</span>
+              <span id="res_val_post" class="text-lg font-bold text-emerald-700">£--</span>
+            </div>
+            <div>
+              <span class="text-gray-400 block">Indicative Capital Uplift:</span>
+              <span id="res_val_uplift" class="text-lg font-bold text-purple-700">+£0 (+0.0%)</span>
+            </div>
+            <div>
+              <span class="text-gray-400 block">90% Prediction Range:</span>
+              <span id="res_val_range" class="font-semibold text-gray-800 block mt-1">£-- to £--</span>
+            </div>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 leading-relaxed">
+            <strong>Non-Causal Disclaimer:</strong>
+            <span id="res_val_disclaimer"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Recommendations Subtab (Rich Expandable RetrofitCards from _1!) -->
+      <div id="dview_recommendations" class="dview-pane hidden space-y-4">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+          <h3 class="text-base font-bold text-gray-900">Tailored Retrofit Recommendations</h3>
+          <p class="text-xs text-gray-500 mt-1">
+            Ranked by physical suitability and carbon abatement impact. Click any recommendation card to expand detailed feasibility requirements, maintenance guidelines, and engineering assumptions.
+          </p>
+        </div>
+
+        <div id="det_rich_recommendations_container" class="space-y-4">
+          <!-- Rendered dynamically via renderRichRecommendationCards -->
+        </div>
+      </div>
+
+      <!-- 4. AI Explanation Subtab -->
+      <div id="dview_explanation" class="dview-pane hidden space-y-6">
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <div class="flex justify-between items-center mb-4">
+            <div>
+              <div class="flex items-center space-x-2">
+                <span class="badge-data px-2 py-0.5 rounded font-bold bg-blue-100 text-blue-800">Grounded GenAI Layer</span>
+                <span id="det_expl_provider" class="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded font-mono">Audited Deterministic Engine</span>
+              </div>
+              <h3 class="text-base font-bold text-gray-900 mt-1">Grounded Scenario Analysis</h3>
+            </div>
+            <button onclick="requestExplanationForCurrentProperty()" id="btn_req_expl" class="bg-lloyds hover:bg-lloyds-dark text-white text-xs font-bold px-4 py-2 rounded-lg transition flex items-center space-x-2">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>Generate / Refresh Explanation</span>
+            </button>
+          </div>
+
+          <div id="det_explanation_content" class="bg-gray-50 border border-gray-200 p-5 rounded-xl text-[13px] text-gray-700 leading-relaxed font-sans markdown-content shadow-sm transition-all duration-300">
+            Click "Generate / Refresh Explanation" to produce a comprehensive narrative audited against calculated figures.
+          </div>
+
+          <div class="mt-3 flex items-center justify-between text-[11px] text-gray-400 border-t border-gray-100 pt-2">
+            <span><i class="fa-solid fa-shield-check text-emerald-600 mr-1"></i> Automated Verification Audit Active: Zero numerical hallucination guarantee.</span>
+            <span id="det_expl_provider">LLM Advisory / Deterministic Fallback</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+
+    <!-- ======================================================== -->
+    <!-- ROUTE 3: /property/new & /property/:id/edit (Form Page!) -->
+    <!-- ======================================================== -->
+    <div id="view_property_form" class="router-view hidden space-y-6">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <button onclick="navigateTo('/dashboard')" class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition">
+            <i class="fa-solid fa-arrow-left"></i>
+          </button>
+          <div>
+            <h1 id="form_page_title" class="text-lg font-bold text-gray-900">Add New Residential Property</h1>
+            <p class="text-xs text-gray-500">Provide architectural, fabric, and energy details to calculate the Green Home Score.</p>
+          </div>
+        </div>
+      </div>
+
+      <form id="fullPropertyForm" onsubmit="handlePropertyFormSubmit(event)" class="space-y-6">
+
+        <!-- 1. Property Details Section -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
+          <h3 class="text-sm font-bold text-gray-800 flex items-center space-x-2">
+            <i class="fa-solid fa-house text-lloyds"></i>
+            <span>Property Architectural Details</span>
+          </h3>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Property Nickname (optional)</label>
+              <input type="text" id="inp_nickname" placeholder="e.g. My Family Home, Summer Cottage" class="w-full border border-gray-300 rounded-lg p-2.5">
+            </div>
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Property Type *</label>
+              <select id="inp_property_type" required class="w-full border border-gray-300 rounded-lg p-2.5">
+                <option value="Semi-detached">Semi-Detached House</option>
+                <option value="Detached">Detached House</option>
+                <option value="Terraced">Terraced House</option>
+                <option value="Flat">Flat / Apartment</option>
+                <option value="Bungalow">Bungalow</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Construction Age / Period *</label>
+              <select id="inp_age" required class="w-full border border-gray-300 rounded-lg p-2.5">
+                <option value="1981-2000">1981–2000</option>
+                <option value="Pre-1919">Pre-1919 (Victorian / Edwardian)</option>
+                <option value="Pre-1900">Pre-1900</option>
+                <option value="1900-1949">1900–1949 (Early 20th C)</option>
+                <option value="1919-1944">1919–1944 (Inter-war)</option>
+                <option value="1945-1964">1945–1964 (Post-war)</option>
+                <option value="1950-1975">1950–1975</option>
+                <option value="1965-1980">1965–1980</option>
+                <option value="1976-1990">1976–1990</option>
+                <option value="1991-2005">1991–2005</option>
+                <option value="Post-2000">Post-2000 (Modern)</option>
+                <option value="Post-2006">Post-2006</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Total Internal Floor Area (m²) *</label>
+              <input type="number" id="inp_floor_area" step="0.5" min="15" max="1500" value="90" required class="w-full border border-gray-300 rounded-lg p-2.5">
+            </div>
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Number of Bedrooms *</label>
+              <input type="number" id="inp_bedrooms" min="1" max="20" value="3" required class="w-full border border-gray-300 rounded-lg p-2.5">
+            </div>
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">UK Region *</label>
+              <select id="inp_region" required class="w-full border border-gray-300 rounded-lg p-2.5">
+                <option value="North West England">North West England</option>
+                <option value="North West">North West</option>
+                <option value="London">London</option>
+                <option value="South East England">South East England</option>
+                <option value="South East">South East</option>
+                <option value="South West England">South West England</option>
+                <option value="South West">South West</option>
+                <option value="West Midlands">West Midlands</option>
+                <option value="East Midlands">East Midlands</option>
+                <option value="Midlands">Midlands</option>
+                <option value="Yorkshire and Humber">Yorkshire and Humber</option>
+                <option value="Yorkshire">Yorkshire</option>
+                <option value="North East England">North East England</option>
+                <option value="North East">North East</option>
+                <option value="East of England">East of England</option>
+                <option value="Scotland">Scotland</option>
+                <option value="Wales">Wales</option>
+                <option value="Northern Ireland">Northern Ireland</option>
+              </select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block font-semibold text-gray-700 mb-1">Recorded EPC Rating (if known)</label>
+              <select id="inp_epc" class="w-full border border-gray-300 rounded-lg p-2.5">
+                <option value="D">Rating D (UK Average)</option>
+                <option value="A">Rating A</option>
+                <option value="B">Rating B</option>
+                <option value="C">Rating C</option>
+                <option value="E">Rating E</option>
+                <option value="F">Rating F</option>
+                <option value="G">Rating G</option>
+                <option value="Unknown">Unknown / Not Assessed</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Energy Systems Section -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
+          <h3 class="text-sm font-bold text-gray-800 flex items-center space-x-2">
+            <i class="fa-solid fa-bolt text-yellow-500"></i>
+            <span>Thermal Fabric & Heating Systems</span>
+          </h3>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Primary Heating Installation *</label>
+              <select id="inp_heating" required class="w-full border border-gray-300 rounded-lg p-2.5">
+                <option value="Gas Boiler (Central Heating)">Gas Boiler (Central Heating)</option>
+                <option value="Modern Condensing Boiler">Modern Condensing Boiler</option>
+                <option value="Standard Condensing">Standard Condensing Boiler</option>
+                <option value="Non-condensing Boiler">Non-condensing Boiler</option>
+                <option value="Old Inefficient Boiler">Old Inefficient Boiler</option>
+                <option value="Electric Heating (Storage / Panel)">Electric Heating (Storage / Panel)</option>
+                <option value="Electric Resistance">Electric Resistance</option>
+                <option value="Heat Pump (Air or Ground Source)">Heat Pump (Air or Ground Source)</option>
+                <option value="Heat Pump">Heat Pump</option>
+                <option value="Oil Boiler">Oil Boiler</option>
+                <option value="District / Community Heating">District / Community Heating</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Insulation Condition *</label>
+              <select id="inp_insulation" required class="w-full border border-gray-300 rounded-lg p-2.5">
+                <option value="Good (Standard insulation)">Good (Standard >=270mm loft)</option>
+                <option value="Good">Good</option>
+                <option value="Excellent (High-performance)">Excellent (High-performance >=300mm + solid/cavity)</option>
+                <option value="Excellent">Excellent</option>
+                <option value="Partial (Some insulation)">Partial (Moderate 100-200mm loft)</option>
+                <option value="Moderate">Moderate</option>
+                <option value="None / Uninsulated">None / Poor (<100mm loft / uninsulated)</option>
+                <option value="Poor">Poor</option>
+                <option value="Very poor">Very poor</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Window / Glazing Type *</label>
+              <select id="inp_glazing" required class="w-full border border-gray-300 rounded-lg p-2.5">
+                <option value="Double Glazing">Double Glazing (Standard)</option>
+                <option value="Modern double glazing">Modern double glazing</option>
+                <option value="Older double glazing">Older double glazing</option>
+                <option value="Triple Glazing">Triple Glazing (High performance U <= 0.8)</option>
+                <option value="Triple glazing">Triple glazing</option>
+                <option value="Single Glazing">Single Glazing (Unimproved)</option>
+                <option value="Single glazing">Single glazing</option>
+                <option value="Secondary Glazing">Secondary Glazing</option>
+                <option value="Secondary glazing">Secondary glazing</option>
+              </select>
+            </div>
+            <div class="space-y-3 pt-2">
+              <label class="flex items-center space-x-3 cursor-pointer">
+                <input type="checkbox" id="inp_has_solar" class="w-4 h-4 text-emerald-600 rounded">
+                <span class="font-semibold text-gray-700">Property has rooftop Solar PV panels installed</span>
+              </label>
+              <label class="flex items-center space-x-3 cursor-pointer">
+                <input type="checkbox" id="inp_has_controls" class="w-4 h-4 text-emerald-600 rounded">
+                <span class="font-semibold text-gray-700">Property has smart energy controls (Smart thermostat / zoning)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Energy Consumption Section (Optional) -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
+          <h3 class="text-sm font-bold text-gray-800 flex items-center space-x-2">
+            <i class="fa-solid fa-gauge-simple text-blue-500"></i>
+            <span>Annual Energy Consumption (Optional)</span>
+          </h3>
+
+          <div class="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 leading-relaxed">
+            <i class="fa-solid fa-circle-info mr-1 text-amber-600"></i>
+            If you know your annual energy consumption from utility bills or smart meters, enter them below. If left blank, <strong>Model 1 will estimate annual electricity and gas based on property characteristics and mark the score as Provisional.</strong> Missing data is never treated as zero.
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Annual Electricity Consumption (kWh)</label>
+              <input type="number" id="inp_elec" min="0" step="50" placeholder="e.g. 3800 (leave blank to estimate)" class="w-full border border-gray-300 rounded-lg p-2.5">
+            </div>
+            <div>
+              <label class="block font-semibold text-gray-700 mb-1">Annual Gas Consumption (kWh)</label>
+              <input type="number" id="inp_gas" min="0" step="100" placeholder="e.g. 14000 (leave blank to estimate)" class="w-full border border-gray-300 rounded-lg p-2.5">
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end space-x-3">
+          <button type="button" onclick="navigateTo('/dashboard')" class="px-5 py-2.5 border border-gray-300 rounded-xl text-gray-700 font-semibold hover:bg-gray-100 transition">
+            Cancel
+          </button>
+          <button type="submit" id="btn_submit_property" class="px-6 py-2.5 bg-lloyds text-white rounded-xl font-bold hover:bg-lloyds-dark shadow-sm transition flex items-center space-x-2">
+            <i class="fa-solid fa-check"></i>
+            <span>Save & Assess Property</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+
+    <!-- ======================================================== -->
+    <!-- ROUTE 4: /admin (Dedicated Admin Portfolio Portal)       -->
+    <!-- ======================================================== -->
+    <div id="view_admin" class="router-view hidden space-y-6">
+
+      <!-- Admin Warning Banner if Homeowner -->
+      <div id="admin_auth_warning" class="hidden bg-amber-50 border border-amber-200 p-8 rounded-2xl text-center space-y-3">
+        <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-xl">
+          <i class="fa-solid fa-lock"></i>
+        </div>
+        <h3 class="text-base font-bold text-gray-900">Administrator Credentials Required</h3>
+        <p class="text-xs text-gray-600 max-w-md mx-auto">
+          The Portfolio Analytics portal is restricted to authorized Lloyds risk officers.
+          Switch to the pre-configured admin account to access de-identified portfolio metrics.
+        </p>
+        <button onclick="logout()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition">
+          Return to Sign In
+        </button>
+      </div>
+
+      <!-- Admin Content (shown only if admin) -->
+      <div id="admin_content" class="space-y-6">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="badge-data px-2 py-0.5 rounded font-bold bg-amber-100 text-amber-800">Portfolio Risk Governance</span>
+              <span class="badge-data px-2 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800">Zero PII Leakage Protection</span>
+              <span class="badge-data px-2 py-0.5 rounded font-bold bg-slate-100 text-slate-700"><i class="fa-solid fa-lock mr-1"></i>Read-only access</span>
+            </div>
+            <h2 class="text-xl font-black text-gray-900 mt-1">Mortgage Portfolio Energy Analytics</h2>
+          </div>
+          <button onclick="loadAdminPortfolio()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs px-3.5 py-2 rounded-lg border border-gray-300 transition flex items-center space-x-1.5">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>Refresh Portfolio</span>
+          </button>
+        </div>
+
+        <!-- Privacy Assurance Callout -->
+        <div class="p-3 bg-blue-50 rounded-xl border border-blue-200 text-xs text-blue-900 flex items-center space-x-2">
+          <i class="fa-solid fa-shield-halved text-blue-600 text-base"></i>
+          <span>
+            <strong>Privacy Enforcement:</strong> Borrower personal identities, customer IDs, emails, phone numbers, and exact addresses are stripped at the backend controller level. Only de-identified architectural attributes are accessible.
+          </span>
+        </div>
+
+        <!-- Portfolio KPIs -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+            <span class="text-[11px] text-gray-400 block font-medium">Total Properties</span>
+            <span id="adm_total_props" class="text-2xl font-black text-gray-900 mt-1 block">250</span>
+            <span class="text-[10px] text-gray-500">Synthetic Assets</span>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+            <span class="text-[11px] text-gray-400 block font-medium">Portfolio Avg GHS</span>
+            <span id="adm_avg_score" class="text-2xl font-black text-lloyds mt-1 block">--</span>
+            <span class="text-[10px] text-gray-500">Out of 100</span>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+            <span class="text-[11px] text-gray-400 block font-medium">Priority Remediation</span>
+            <span id="adm_priority_count" class="text-2xl font-black text-rose-600 mt-1 block">--</span>
+            <span id="adm_priority_pct" class="text-[10px] text-rose-700 font-semibold">--% of stock</span>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+            <span class="text-[11px] text-gray-400 block font-medium">Baseline Emissions</span>
+            <span id="adm_total_carbon" class="text-2xl font-black text-gray-800 mt-1 block">--</span>
+            <span class="text-[10px] text-gray-500">tonnes CO₂e/yr</span>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+            <span class="text-[11px] text-gray-400 block font-medium">Potential Abatement</span>
+            <span id="adm_carbon_saving" class="text-2xl font-black text-emerald-700 mt-1 block">--</span>
+            <span class="text-[10px] text-emerald-600 font-semibold">tonnes CO₂e/yr</span>
+          </div>
+        </div>
+
+        <!-- De-Identified Assets Registry Table -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+            <div>
+              <h3 class="text-base font-bold text-gray-900">De-Identified Asset Registry</h3>
+              <p class="text-xs text-gray-500">Browse and filter de-identified mortgage records. Property changes are restricted to the homeowner who owns the record.</p>
+            </div>
+            <label class="text-xs text-gray-700 flex items-center space-x-2 font-semibold">
+              <input type="checkbox" id="adm_filter_priority" onchange="loadAdminPortfolio()" class="rounded text-emerald-600 focus:ring-emerald-500">
+              <span>Show Priority Only (Poor / Very poor)</span>
+            </label>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-gray-50 text-gray-500 border-b border-gray-200">
+                <tr>
+                  <th class="py-2.5 px-3 font-semibold">Asset ID</th>
+                  <th class="py-2.5 px-3 font-semibold">Archetype</th>
+                  <th class="py-2.5 px-3 font-semibold">Region</th>
+                  <th class="py-2.5 px-3 font-semibold">Floor Area</th>
+                  <th class="py-2.5 px-3 font-semibold">EPC</th>
+                  <th class="py-2.5 px-3 font-semibold">Heating</th>
+                  <th class="py-2.5 px-3 font-semibold text-center">Score</th>
+                  <th class="py-2.5 px-3 font-semibold">Classification</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Potential %</th>
+                </tr>
+              </thead>
+              <tbody id="adm_property_table_body" class="divide-y divide-gray-100 font-mono text-[11px]">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Whole-Portfolio Retrofit Opportunities Pipeline -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <h3 class="text-base font-bold text-gray-900 mb-2">Portfolio-Wide Retrofit Opportunity Pipeline</h3>
+          <p class="text-xs text-gray-500 mb-4">Market sizing across the 5 core interventions for the 250 portfolio properties.</p>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-gray-50 text-gray-500 border-b border-gray-200">
+                <tr>
+                  <th class="py-2.5 px-4 font-semibold">Intervention</th>
+                  <th class="py-2.5 px-4 font-semibold text-center">Eligible Properties</th>
+                  <th class="py-2.5 px-4 font-semibold text-right">Indicative Capital Requirement</th>
+                  <th class="py-2.5 px-4 font-semibold text-right">Addressable Carbon Saving</th>
+                </tr>
+              </thead>
+              <tbody id="adm_opportunities_body" class="divide-y divide-gray-100">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ======================================================== -->
+    <!-- ROUTE 5: /methodology (Standards & Specifications)       -->
+    <!-- ======================================================== -->
+    <div id="view_methodology" class="router-view hidden space-y-6">
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+        <h2 class="text-xl font-black text-gray-900 mb-2">Mathematical Scoring & Emissions Standards Reference</h2>
+        <p class="text-xs text-gray-600 mb-4">
+          The Lloyds Green Home Score adheres to deterministic physical standards established by the UK Standard Assessment Procedure (SAP 10.2) and the Department for Energy Security and Net Zero (DESNZ).
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-gray-700">
+          <div class="space-y-3">
+            <h4 class="font-bold text-sm text-gray-900 border-b border-gray-100 pb-1">1. Fixed Scoring Formulation (SAP 10.2)</h4>
+            <div class="bg-gray-50 p-3 rounded-lg font-mono text-[11px] text-emerald-900 border border-gray-200">
+              S = ∑ (w_k * s_k) where ∑ w_k = 1.0 (100%)
+            </div>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>Energy Efficiency (25%):</strong> Monotonic EPC band mapping: A=100, B=85, C=70, D=50, E=35, F=20, G=5.</li>
+              <li><strong>Energy Consumption Intensity (20%):</strong> Metered annualised purchased kWh/m²/yr piecewise scoring.</li>
+              <li><strong>Insulation (15%):</strong> Loft & wall thermal envelope performance.</li>
+              <li><strong>Heating System (15%):</strong> Heat pump (SCOP >= 3.0 = 100 pts) vs condensing and non-condensing boilers.</li>
+              <li><strong>Windows & Glazing (10%):</strong> Glazing specification (Triple = 100, Modern Double = 75, Single = 10).</li>
+              <li><strong>Renewables (10%):</strong> On-site Solar PV generation and battery storage.</li>
+              <li><strong>Smart Controls (5%):</strong> Programmable room zoning and smart thermostats.</li>
+            </ul>
+          </div>
+
+          <div class="space-y-3">
+            <h4 class="font-bold text-sm text-gray-900 border-b border-gray-100 pb-1">2. DESNZ / Defra 2023 Emissions Factors</h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border border-gray-200 rounded">
+                <thead class="bg-gray-50 text-gray-600">
+                  <tr>
+                    <th class="p-2">Fuel</th>
+                    <th class="p-2">Factor</th>
+                    <th class="p-2">Official Citation</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 font-mono text-[11px]">
+                  <tr>
+                    <td class="p-2 font-semibold">Grid Electricity</td>
+                    <td class="p-2">0.20707 kg CO₂e/kWh</td>
+                    <td class="p-2 text-[10px] font-sans">DESNZ/Defra 2023 Grid Generation & Transmission</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-semibold">Natural Gas</td>
+                    <td class="p-2">0.18254 kg CO₂e/kWh</td>
+                    <td class="p-2 text-[10px] font-sans">DESNZ/Defra 2023 Natural Gas Gross Calorific Value</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h4 class="font-bold text-sm text-gray-900 border-b border-gray-100 pb-1 pt-2">3. Sequential Package Compounding</h4>
+            <p class="leading-relaxed">
+              1. <strong>Fabric First:</strong> Loft insulation (15%) and Double glazing (10%) compound multiplicatively on baseline space-heating gas demand.<br>
+              2. <strong>Smart Controls:</strong> Smart thermostat reduces remaining space-heating gas demand by 7.5%.<br>
+              3. <strong>Electrification:</strong> Heat pump displaces 95% of gas demand and adds electricity at SCOP = 3.0.<br>
+              4. <strong>Renewables:</strong> Solar PV offsets 28% of the final net imported electricity demand.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-gray-900 text-gray-400 text-xs py-6 border-t border-gray-800 mt-12">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-3">
+      <div>
+        <span class="text-white font-bold">Lloyds Banking Group</span> &bull; Sustainable Finance Analytics Engine
+        <span class="ml-2 text-emerald-400 font-mono">Team 236 Fusion Release</span>
+      </div>
+      <div>
+        Built with FastAPI, SAP 10.2, DESNZ 2023 & Hedonic Ridge ML Valuation
+      </div>
+    </div>
+  </footer>
+
+  <!-- Frontend Client Application Logic with Full URL-Driven Routing -->
+  <script>
+    let authToken = localStorage.getItem("lloyds_token") || "";
+    let currentUser = JSON.parse(localStorage.getItem("lloyds_user") || "null");
+    let currentProperties = [];
+    let activeProperty = null;
+    let currentSimulation = null;
+    let expandedRecs = {};
+    let isAdminAssetView = false;
+
+    // ─── Router Navigation ───────────────────────────────────────────────────────
+    function homeRoute() {
+      return currentUser && currentUser.role === 'admin' ? '/admin' : '/dashboard';
+    }
+
+    function clearSession() {
+      authToken = "";
+      currentUser = null;
+      localStorage.removeItem("lloyds_token");
+      localStorage.removeItem("lloyds_user");
+    }
+
+    function applyRoleNavigation() {
+      const isAuthenticated = Boolean(currentUser && authToken);
+      document.getElementById('app_header').classList.toggle('hidden', !isAuthenticated);
+      document.getElementById('userBadge').classList.toggle('hidden', !isAuthenticated);
+      document.querySelectorAll('[data-role-nav]').forEach(link => {
+        link.classList.toggle('hidden', !isAuthenticated || link.dataset.roleNav !== currentUser?.role);
+      });
+    }
+
+    function showLogin(isRegister = false) {
+      document.querySelectorAll('.router-view').forEach(view => view.classList.add('hidden'));
+      const authView = document.getElementById(isRegister ? 'view_register' : 'view_login');
+      authView.classList.remove('hidden');
+      authView.classList.add('flex');
+      document.getElementById('app_header').classList.add('hidden');
+    }
+
+    function replaceRoute(path) {
+      window.history.replaceState(null, '', path);
+      renderRoute(path);
+    }
+
+    function routeEvent(e, path) {
+      if (e) e.preventDefault();
+      navigateTo(path);
+    }
+
+    function navigateTo(path) {
+      window.history.pushState(null, '', path);
+      renderRoute(path);
+    }
+
+    window.addEventListener('popstate', () => {
+      renderRoute(window.location.pathname);
+    });
+
+    async function renderRoute(pathname) {
+      if (pathname.startsWith('/login') || pathname.startsWith('/register')) {
+        if (currentUser && authToken) {
+          replaceRoute(homeRoute());
+        } else {
+          showLogin(pathname.startsWith('/register'));
+        }
+        return;
+      }
+
+      if (!currentUser || !authToken) {
+        replaceRoute('/login');
+        return;
+      }
+
+      applyRoleNavigation();
+
+      // A role can never browse into the other role's workspace, even by URL.
+      if (currentUser.role === 'admin' && !pathname.startsWith('/admin')) {
+        replaceRoute('/admin');
+        return;
+      }
+      if (currentUser.role === 'homeowner' && pathname.startsWith('/admin')) {
+        replaceRoute('/dashboard');
+        return;
+      }
+
+      // Update top nav active styling
+      document.querySelectorAll('.nav-route-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-lloyds', 'font-semibold', 'shadow-sm');
+        btn.classList.add('text-emerald-100');
+      });
+
+      document.querySelectorAll('.router-view').forEach(view => view.classList.add('hidden'));
+
+      if (pathname.startsWith('/admin/assets/')) {
+        const pId = pathname.split('/')[3];
+        isAdminAssetView = true;
+        document.getElementById('nav_admin').classList.add('bg-white', 'text-lloyds', 'font-semibold', 'shadow-sm');
+        document.getElementById('nav_admin').classList.remove('text-emerald-100');
+        document.getElementById('view_property_detail').classList.remove('hidden');
+        loadPropertyDetail(pId);
+      } else if (pathname.startsWith('/admin')) {
+        isAdminAssetView = false;
+        document.getElementById('nav_admin').classList.add('bg-white', 'text-lloyds', 'font-semibold', 'shadow-sm');
+        document.getElementById('nav_admin').classList.remove('text-emerald-100');
+        document.getElementById('view_admin').classList.remove('hidden');
+        document.getElementById('admin_auth_warning').classList.add('hidden');
+        document.getElementById('admin_content').classList.remove('hidden');
+        loadAdminPortfolio();
+      } else if (pathname.startsWith('/property/new')) {
+        isAdminAssetView = false;
+        document.getElementById('nav_new_property').classList.add('bg-white', 'text-lloyds', 'font-semibold', 'shadow-sm');
+        document.getElementById('nav_new_property').classList.remove('text-emerald-100');
+        document.getElementById('view_property_form').classList.remove('hidden');
+        resetPropertyForm();
+      } else if (pathname.startsWith('/property/') && pathname.endsWith('/edit')) {
+        isAdminAssetView = false;
+        const pId = pathname.split('/')[2];
+        document.getElementById('view_property_form').classList.remove('hidden');
+        loadPropertyIntoForm(pId);
+      } else if (pathname.startsWith('/property/')) {
+        isAdminAssetView = false;
+        const pId = pathname.split('/')[2];
+        document.getElementById('view_property_detail').classList.remove('hidden');
+        loadPropertyDetail(pId);
+      } else if (pathname.startsWith('/methodology')) {
+        isAdminAssetView = false;
+        document.getElementById('nav_methodology').classList.add('bg-white', 'text-lloyds', 'font-semibold', 'shadow-sm');
+        document.getElementById('nav_methodology').classList.remove('text-emerald-100');
+        document.getElementById('view_methodology').classList.remove('hidden');
+      } else {
+        isAdminAssetView = false;
+        // Default: /dashboard or /
+        document.getElementById('nav_dashboard').classList.add('bg-white', 'text-lloyds', 'font-semibold', 'shadow-sm');
+        document.getElementById('nav_dashboard').classList.remove('text-emerald-100');
+        document.getElementById('view_dashboard').classList.remove('hidden');
+        loadDashboardProperties();
+      }
+    }
+
+    // ─── API Client ─────────────────────────────────────────────────────────────
+    async function apiFetch(endpoint, options = {}) {
+      options.headers = options.headers || {};
+      if (authToken) {
+        options.headers["Authorization"] = `Bearer ${authToken}`;
+      }
+      options.headers["Content-Type"] = "application/json";
+      const resp = await fetch(endpoint, options);
+      if (resp.status === 401) {
+        clearSession();
+        applyRoleNavigation();
+        replaceRoute('/login');
+      }
+      return resp;
+    }
+
+    function fillDemoCredentials(roleUser) {
+      document.getElementById('login_username').value = roleUser;
+      document.getElementById('login_password').value = roleUser === 'admin_demo' ? 'AdminPassword123!' : 'Password123!';
+      document.getElementById('login_error').classList.add('hidden');
+      document.getElementById('login_password').focus();
+    }
+
+    async function handleLoginFormSubmit(event) {
+      event.preventDefault();
+      const username = document.getElementById('login_username').value.trim();
+      const password = document.getElementById('login_password').value;
+      const error = document.getElementById('login_error');
+      const submit = document.getElementById('login_submit');
+      error.classList.add('hidden');
+      submit.disabled = true;
+      submit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Signing in...</span>';
+
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        authToken = data.access_token;
+        currentUser = data.user;
+        localStorage.setItem("lloyds_token", authToken);
+        localStorage.setItem("lloyds_user", JSON.stringify(currentUser));
+        updateUserUI();
+        applyRoleNavigation();
+        navigateTo(homeRoute());
+      } else {
+        const data = await res.json().catch(() => ({}));
+        error.innerText = data.detail || 'We could not sign you in. Check your credentials and try again.';
+        error.classList.remove('hidden');
+      }
+      submit.disabled = false;
+      submit.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i><span>Sign in securely</span>';
+    }
+
+    async function handleRegisterFormSubmit(event) {
+      event.preventDefault();
+      const fullName = document.getElementById('register_full_name').value.trim();
+      const username = document.getElementById('register_username').value.trim();
+      const email = document.getElementById('register_email').value.trim();
+      const password = document.getElementById('register_password').value;
+      const passwordConfirm = document.getElementById('register_password_confirm').value;
+      const error = document.getElementById('register_error');
+      const submit = document.getElementById('register_submit');
+      error.classList.add('hidden');
+
+      if (password !== passwordConfirm) {
+        error.innerText = 'Passwords do not match.';
+        error.classList.remove('hidden');
+        return;
+      }
+
+      submit.disabled = true;
+      submit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Creating account...</span>';
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ full_name: fullName, username, email, password })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(typeof data.detail === 'string' ? data.detail : 'Unable to create your account. Please check your details and try again.');
+        }
+
+        authToken = data.access_token;
+        currentUser = data.user;
+        localStorage.setItem('lloyds_token', authToken);
+        localStorage.setItem('lloyds_user', JSON.stringify(currentUser));
+        updateUserUI();
+        applyRoleNavigation();
+        navigateTo('/dashboard');
+      } catch (err) {
+        error.innerText = err instanceof Error ? err.message : 'Unable to create your account. Please try again.';
+        error.classList.remove('hidden');
+      } finally {
+        submit.disabled = false;
+        submit.innerHTML = '<i class="fa-solid fa-user-plus"></i><span>Create account</span>';
+      }
+    }
+
+    function logout() {
+      clearSession();
+      applyRoleNavigation();
+      navigateTo('/login');
+    }
+
+    function updateUserUI() {
+      if (!currentUser) return;
+      document.getElementById("userNameDisplay").innerText = currentUser.full_name;
+      document.getElementById("userRoleDisplay").innerText = currentUser.role.toUpperCase();
+    }
+
+    async function restoreSession() {
+      if (!authToken) return false;
+      try {
+        const res = await fetch('/api/auth/me', { headers: { 'Authorization': `Bearer ${authToken}` } });
+        if (!res.ok) throw new Error('Session expired');
+        const data = await res.json();
+        currentUser = data.user;
+        localStorage.setItem("lloyds_user", JSON.stringify(currentUser));
+        updateUserUI();
+        return true;
+      } catch (_) {
+        clearSession();
+        return false;
+      }
+    }
+
+    // ─── Dashboard Graphical Card Views ─────────────────────────────────────────
+    async function loadDashboardProperties() {
+      const res = await apiFetch("/api/properties");
+      if (res.ok) {
+        const data = await res.json();
+        currentProperties = data.properties || [];
+        renderDashboardGrid(currentProperties);
+      }
+    }
+
+    function renderDashboardGrid(props) {
+      const container = document.getElementById("dash_properties_grid");
+      container.innerHTML = "";
+
+      let totalScore = 0;
+      let totalCarbon = 0;
+      let maxPotential = 0;
+
+      props.forEach(p => {
+        totalScore += p.green_home_score;
+        totalCarbon += p.baseline_carbon_tonnes || 0;
+        if ((p.max_improvement_potential_pct || 0) > maxPotential) {
+          maxPotential = p.max_improvement_potential_pct;
+        }
+
+        // Color coding
+        let strokeColor = "#006A4E";
+        let tierClass = "score-moderate";
+        if (p.green_home_score >= 80) { strokeColor = "#059669"; tierClass = "score-highly-efficient"; }
+        else if (p.green_home_score >= 65) { strokeColor = "#16a34a"; tierClass = "score-good"; }
+        else if (p.green_home_score >= 50) { strokeColor = "#ca8a04"; tierClass = "score-moderate"; }
+        else if (p.green_home_score >= 30) { strokeColor = "#ea580c"; tierClass = "score-poor"; }
+        else { strokeColor = "#dc2626"; tierClass = "score-very-poor"; }
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "property-card bg-white p-6 rounded-2xl shadow-sm border border-gray-200 hover:border-emerald-500 hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer text-left";
+        card.setAttribute("aria-label", `View score and retrofit options for ${p.nickname || p.address || p.property_id}`);
+        card.onclick = () => navigateTo(`/property/${p.property_id}`);
+
+        card.innerHTML = `
+          <div>
+            <div class="flex justify-between items-start mb-3">
+              <div>
+                <h3 class="font-bold text-gray-900 group-hover:text-emerald-700 transition">
+                  ${p.nickname || p.address || p.property_id}
+                </h3>
+                <p class="text-xs text-gray-500">${p.property_type} · ${p.bedrooms} beds · ${p.floor_area} m²</p>
+                <p class="text-[11px] text-gray-400">${p.region}</p>
+              </div>
+              <span class="${tierClass} score-badge">${p.classification}</span>
+            </div>
+
+            <!-- Graphical Score Meter -->
+            <div class="my-4 flex items-center space-x-4">
+              <div class="relative w-16 h-16 flex items-center justify-center flex-shrink-0">
+                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                  <path class="text-gray-100" stroke-width="4" stroke="currentColor" fill="none"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <path style="color: ${strokeColor};" stroke-dasharray="${p.green_home_score}, 100" stroke-width="4.2" stroke-linecap="round" stroke="currentColor" fill="none"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                </svg>
+                <div class="absolute flex flex-col items-center">
+                  <span class="text-base font-black text-gray-900">${p.green_home_score}</span>
+                </div>
+              </div>
+              <div class="text-xs text-gray-500">
+                <span class="font-bold text-gray-800 block">Green Home Score</span>
+                ${p.is_provisional ? '<span class="text-amber-600 text-[10px] font-semibold"><i class="fa-solid fa-triangle-exclamation"></i> Model Estimate</span>' : '<span class="text-emerald-700 text-[10px] font-semibold">Verified Readings</span>'}
+              </div>
+            </div>
+
+            <!-- Mini Graphical Stats Row -->
+            <div class="grid grid-cols-3 gap-2 my-2 text-center text-xs">
+              <div class="bg-gray-50 p-2 rounded-xl">
+                <i class="fa-solid fa-bolt text-yellow-500 text-xs block mb-0.5"></i>
+                <span class="font-bold text-gray-800 block">${(p.baseline_electricity_kwh / 1000).toFixed(1)}k</span>
+                <span class="text-[10px] text-gray-400">kWh elec</span>
+              </div>
+              <div class="bg-gray-50 p-2 rounded-xl">
+                <i class="fa-solid fa-fire text-blue-500 text-xs block mb-0.5"></i>
+                <span class="font-bold text-gray-800 block">${(p.baseline_gas_kwh / 1000).toFixed(1)}k</span>
+                <span class="text-[10px] text-gray-400">kWh gas</span>
+              </div>
+              <div class="bg-gray-50 p-2 rounded-xl">
+                <i class="fa-solid fa-leaf text-emerald-600 text-xs block mb-0.5"></i>
+                <span class="font-bold text-emerald-800 block">${(p.baseline_carbon_tonnes || 0).toFixed(1)}t</span>
+                <span class="text-[10px] text-gray-400">CO₂e/yr</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-gray-100 flex justify-between items-center text-xs text-lloyds font-bold">
+            <span>Simulate & View Retrofits</span>
+            <i class="fa-solid fa-arrow-right text-xs"></i>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      // Append Dashed "Add New Property" Card
+      const addCard = document.createElement("button");
+      addCard.type = "button";
+      addCard.className = `${props.length === 0 ? "lg:col-span-3 " : ""}border-2 border-dashed border-gray-300 hover:border-emerald-500 p-6 rounded-2xl flex flex-col items-center justify-center text-center cursor-pointer transition hover:bg-emerald-50/30 group min-h-[260px]`;
+      addCard.onclick = () => navigateTo('/property/new');
+      addCard.innerHTML = `
+        <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition">
+          <i class="fa-solid fa-plus"></i>
+        </div>
+        <h4 class="font-bold text-gray-800 group-hover:text-emerald-800">${props.length === 0 ? "No properties yet — add your first home" : "Add Another Property"}</h4>
+        <p class="text-xs text-gray-400 max-w-xs mt-1">${props.length === 0 ? "Your account is ready. Add a property to see its Green Home Score and retrofit options." : "Analyse any residential home, calculate Green Home Score, and simulate retrofits."}</p>
+      `;
+      container.appendChild(addCard);
+
+      // Update KPI banner
+      document.getElementById("dash_total_props").innerText = props.length;
+      document.getElementById("dash_avg_score").innerText = props.length > 0 ? (totalScore / props.length).toFixed(1) : "--";
+      document.getElementById("dash_total_carbon").innerText = totalCarbon.toFixed(1);
+      document.getElementById("dash_max_potential").innerText = `+${maxPotential}%`;
+    }
+
+    // ─── Property Detail View Loading ──────────────────────────────────────────
+    async function loadPropertyDetail(propertyId) {
+      const endpoint = isAdminAssetView
+        ? `/api/admin/portfolio/properties/${propertyId}`
+        : `/api/properties/${propertyId}`;
+      const res = await apiFetch(endpoint);
+      if (!res.ok) {
+        alert(isAdminAssetView ? "Portfolio asset not found." : "Property not found.");
+        navigateTo(homeRoute());
+        return;
+      }
+      const data = await res.json();
+      activeProperty = data.property;
+      document.getElementById('det_edit_actions').classList.toggle('hidden', isAdminAssetView);
+      document.getElementById('det_readonly_badge').classList.toggle('hidden', !isAdminAssetView);
+
+      // Populate Header & Overview
+      document.getElementById("det_prop_title").innerText = activeProperty.nickname || activeProperty.address || activeProperty.property_id;
+      document.getElementById("det_prop_subtitle").innerText = `${activeProperty.property_type} · ${activeProperty.region} · ${activeProperty.floor_area} m² · ${activeProperty.bedrooms} bedrooms`;
+      document.getElementById("det_prop_epc").innerText = `EPC ${activeProperty.energy_rating}`;
+
+      // Score dial
+      document.getElementById("det_score_num").innerText = activeProperty.green_home_score;
+      const circle = document.getElementById("det_score_circle");
+      circle.setAttribute("stroke-dasharray", `${activeProperty.green_home_score}, 100`);
+
+      let strokeColor = "#006A4E";
+      let tierClass = "score-moderate";
+      if (activeProperty.green_home_score >= 80) { strokeColor = "#059669"; tierClass = "score-highly-efficient"; }
+      else if (activeProperty.green_home_score >= 65) { strokeColor = "#16a34a"; tierClass = "score-good"; }
+      else if (activeProperty.green_home_score >= 50) { strokeColor = "#ca8a04"; tierClass = "score-moderate"; }
+      else if (activeProperty.green_home_score >= 30) { strokeColor = "#ea580c"; tierClass = "score-poor"; }
+      else { strokeColor = "#dc2626"; tierClass = "score-very-poor"; }
+
+      circle.style.color = strokeColor;
+      const tierBadge = document.getElementById("det_score_tier");
+      tierBadge.className = `score-badge ${tierClass}`;
+      tierBadge.innerText = activeProperty.classification;
+      document.getElementById("det_tier_desc").innerText = activeProperty.classification_desc;
+
+      if (activeProperty.is_provisional) {
+        document.getElementById("det_provisional_badge").classList.remove("hidden");
+      } else {
+        document.getElementById("det_provisional_badge").classList.add("hidden");
+      }
+
+      document.getElementById("det_completeness").innerText = `${activeProperty.completeness_pct}%`;
+      document.getElementById("det_potential").innerText = `+${activeProperty.max_improvement_potential_pct || 0}%`;
+
+      document.getElementById("det_elec_kwh").innerText = `${activeProperty.baseline_electricity_kwh.toLocaleString()} kWh`;
+      document.getElementById("det_gas_kwh").innerText = `${activeProperty.baseline_gas_kwh.toLocaleString()} kWh`;
+      document.getElementById("det_carbon_tonnes").innerText = `${activeProperty.baseline_carbon_tonnes} t`;
+      document.getElementById("det_intensity").innerText = `${activeProperty.energy_intensity_kwh_m2} kWh/m²`;
+
+      if (activeProperty.valuation) {
+        document.getElementById("det_value_est").innerText = `£${Math.round(activeProperty.valuation.estimated_value_mid).toLocaleString()}`;
+        document.getElementById("det_value_range").innerText = `90% Range: £${Math.round(activeProperty.valuation.estimated_value_low).toLocaleString()} to £${Math.round(activeProperty.valuation.estimated_value_high).toLocaleString()}`;
+      }
+
+      // Inefficiencies
+      const ineffCont = document.getElementById("det_inefficiencies_list");
+      ineffCont.innerHTML = "";
+      (activeProperty.inefficiencies || []).forEach(item => {
+        const div = document.createElement("div");
+        div.className = "p-2.5 rounded-lg border border-gray-100 bg-gray-50 flex items-start space-x-2";
+        div.innerHTML = `
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${item.severity === 'Critical' ? 'bg-rose-100 text-rose-800' : (item.severity === 'High' ? 'bg-orange-100 text-orange-800' : 'bg-amber-100 text-amber-800')}">${item.severity}</span>
+          <div class="flex-grow">
+            <strong class="text-gray-900 block">${item.issue}</strong>
+            <span class="text-gray-500 text-[11px] block mt-0.5">Remedy: ${item.remedy}</span>
+          </div>
+        `;
+        ineffCont.appendChild(div);
+      });
+
+      // Subscores table
+      const subBody = document.getElementById("det_subscores_table");
+      subBody.innerHTML = "";
+      const dimLabels = {
+        "energy_efficiency": "Energy Efficiency (EPC Band)",
+        "energy_intensity": "Consumption Intensity (kWh/m²/yr)",
+        "insulation": "Building Fabric Thermal Insulation",
+        "heating": "Heating Installation Efficiency",
+        "glazing": "Windows & Glazing Standard",
+        "renewables": "On-site Renewable Energy",
+        "smart_controls": "Smart Energy Controls"
+      };
+
+      for (const [key, weight] of Object.entries(activeProperty.weights || {})) {
+        const sub = activeProperty.subscores[key] || 0;
+        const contrib = activeProperty.contributions[key] || 0;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 font-semibold text-gray-800">${dimLabels[key] || key}</td>
+          <td class="py-2.5 px-4 text-center font-mono text-gray-600">${(weight * 100).toFixed(0)}%</td>
+          <td class="py-2.5 px-4 text-center">
+            <span class="font-bold text-gray-900">${sub.toFixed(1)}</span>
+            <span class="text-[10px] text-gray-400">/100</span>
+          </td>
+          <td class="py-2.5 px-4 text-right font-bold text-emerald-800 font-mono">+${contrib.toFixed(1)}</td>
+          <td class="py-2.5 px-4 text-[11px] text-gray-500">${getSubscoreBasisText(key, activeProperty)}</td>
+        `;
+        subBody.appendChild(tr);
+      }
+
+      // Render Rich Recommendation Cards
+      renderRichRecommendationCards(activeProperty.recommended_retrofits || []);
+
+      // Reset Simulator Toggles & Run Baseline
+      resetWhatIfToggles();
+      switchDetailTab('overview');
+    }
+
+    function getSubscoreBasisText(key, p) {
+      if (key === 'energy_efficiency') return `Recorded EPC Band ${p.energy_rating}`;
+      if (key === 'energy_intensity') return `${p.energy_intensity_kwh_m2} kWh/m²/yr annualised`;
+      if (key === 'insulation') return `${p.insulation} thermal envelope`;
+      if (key === 'heating') return `${p.heating}`;
+      if (key === 'glazing') return `${p.glazing}`;
+      if (key === 'renewables') return `${p.solar}`;
+      if (key === 'smart_controls') return `${p.smart_controls}`;
+      return '-';
+    }
+
+    function switchDetailTab(tabKey) {
+      document.querySelectorAll('.dview-pane').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('#view_property_detail button[id^="dtab_"]').forEach(btn => {
+        btn.classList.remove('bg-lloyds', 'text-white', 'shadow-sm');
+        btn.classList.add('text-gray-600');
+      });
+
+      document.getElementById(`dview_${tabKey}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`dtab_${tabKey}`);
+      activeBtn.classList.add('bg-lloyds', 'text-white', 'shadow-sm');
+      activeBtn.classList.remove('text-gray-600');
+    }
+
+    // ─── Rich Retrofit Recommendation Cards (from _1!) ──────────────────────────
+    function renderRichRecommendationCards(recs) {
+      const container = document.getElementById("det_rich_recommendations_container");
+      container.innerHTML = "";
+
+      recs.forEach(rec => {
+        const isNA = rec.suitability === "Not Applicable";
+        const isExpanded = !!expandedRecs[rec.type];
+        let suitabilityBadgeClass = "suitability-na";
+        if (rec.suitability === "High") suitabilityBadgeClass = "suitability-high";
+        else if (rec.suitability === "Medium") suitabilityBadgeClass = "suitability-medium";
+        else if (rec.suitability === "Low") suitabilityBadgeClass = "suitability-low";
+
+        const card = document.createElement("div");
+        card.className = `bg-white p-5 rounded-2xl shadow-sm border border-gray-200 transition ${isNA ? 'opacity-70 bg-gray-50' : 'hover:border-emerald-500'}`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between cursor-pointer" onclick="toggleRecCard('${rec.type}')">
+            <div class="flex items-start space-x-3 flex-grow">
+              <span class="text-2xl">${rec.icon || '🔧'}</span>
+              <div class="flex-grow">
+                <div class="flex items-center space-x-2 flex-wrap">
+                  <h4 class="font-bold text-sm text-gray-900">${rec.name}</h4>
+                  <span class="suitability-badge ${suitabilityBadgeClass}">
+                    ${rec.already_present ? '<i class="fa-solid fa-circle-check text-emerald-600"></i> Already Installed' : rec.suitability}
+                  </span>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">${rec.relevance_reason}</p>
+              </div>
+            </div>
+            <button class="text-gray-400 hover:text-gray-700 ml-2">
+              <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'}"></i>
+            </button>
+          </div>
+
+          <!-- Quick Stats Bar (Always visible for applicable items) -->
+          ${!isNA && !rec.already_present ? `
+            <div class="flex flex-wrap gap-4 mt-3 pt-3 border-t border-gray-100 text-xs">
+              ${rec.estimated_electricity_saving_kwh !== 0 ? `
+                <div class="flex items-center space-x-1.5 ${rec.estimated_electricity_saving_kwh >= 0 ? 'text-yellow-600' : 'text-orange-600'}">
+                  <i class="fa-solid fa-bolt"></i>
+                  <span class="font-bold">${rec.estimated_electricity_saving_kwh > 0 ? '+' : ''}${rec.estimated_electricity_saving_kwh.toLocaleString()} kWh elec</span>
+                </div>
+              ` : ''}
+              ${rec.estimated_gas_saving_kwh > 0 ? `
+                <div class="flex items-center space-x-1.5 text-blue-600">
+                  <i class="fa-solid fa-fire"></i>
+                  <span class="font-bold">+${rec.estimated_gas_saving_kwh.toLocaleString()} kWh gas</span>
+                </div>
+              ` : ''}
+              ${rec.estimated_carbon_reduction_kg > 0 ? `
+                <div class="flex items-center space-x-1.5 text-emerald-700">
+                  <i class="fa-solid fa-leaf"></i>
+                  <span class="font-bold">${rec.estimated_carbon_reduction_kg.toLocaleString()} kg CO₂e/yr saved</span>
+                </div>
+              ` : ''}
+              ${rec.indicative_cost_low_gbp ? `
+                <div class="flex items-center space-x-1.5 text-gray-600">
+                  <i class="fa-solid fa-sterling-sign"></i>
+                  <span>£${rec.indicative_cost_low_gbp.toLocaleString()}–£${rec.indicative_cost_high_gbp.toLocaleString()}</span>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+
+          <!-- Expandable Details Accordion -->
+          ${isExpanded ? `
+            <div class="mt-4 pt-4 border-t border-gray-100 space-y-3 text-xs">
+              ${rec.already_present && rec.not_applicable_reason ? `
+                <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-800 flex items-start space-x-2">
+                  <i class="fa-solid fa-circle-check text-emerald-600 mt-0.5"></i>
+                  <span>${rec.not_applicable_reason}</span>
+                </div>
+              ` : ''}
+
+              ${isNA && rec.not_applicable_reason && !rec.already_present ? `
+                <div class="p-3 bg-gray-100 rounded-xl border border-gray-200 text-gray-600 flex items-start space-x-2">
+                  <i class="fa-solid fa-ban text-gray-400 mt-0.5"></i>
+                  <span>${rec.not_applicable_reason}</span>
+                </div>
+              ` : ''}
+
+              ${rec.feasibility_conditions && rec.feasibility_conditions.length > 0 ? `
+                <div>
+                  <h5 class="font-bold text-gray-800 mb-1.5">Feasibility & Installation Preconditions</h5>
+                  <ul class="list-disc pl-5 space-y-1 text-gray-600">
+                    ${rec.feasibility_conditions.map(c => `<li>${c}</li>`).join('')}
+                  </ul>
+                </div>
+              ` : ''}
+
+              ${rec.maintenance_notes ? `
+                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                  <h5 class="font-bold text-gray-800 mb-1">Ongoing Maintenance & Operations</h5>
+                  <p class="text-gray-600 leading-relaxed">${rec.maintenance_notes}</p>
+                </div>
+              ` : ''}
+
+              ${rec.assumptions && rec.assumptions.length > 0 ? `
+                <div>
+                  <h5 class="font-bold text-gray-500 text-[11px] mb-1 flex items-center space-x-1">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>Engineering Assumptions & Boundary Limitations</span>
+                  </h5>
+                  <ul class="list-disc pl-5 space-y-0.5 text-gray-400 text-[11px]">
+                    ${rec.assumptions.map(a => `<li>${a}</li>`).join('')}
+                  </ul>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function toggleRecCard(type) {
+      expandedRecs[type] = !expandedRecs[type];
+      if (activeProperty) {
+        renderRichRecommendationCards(activeProperty.recommended_retrofits || []);
+      }
+    }
+
+    // ─── What-If Simulation Execution ───────────────────────────────────────────
+    async function runLiveSimulation() {
+      if (!activeProperty) return;
+
+      const selected = [];
+      if (document.getElementById("sim_chk_roof_insulation").checked) selected.push("roof_insulation");
+      if (document.getElementById("sim_chk_double_glazing").checked) selected.push("double_glazing");
+      if (document.getElementById("sim_chk_smart_thermostat").checked) selected.push("smart_thermostat");
+      if (document.getElementById("sim_chk_heat_pump").checked) selected.push("heat_pump");
+      if (document.getElementById("sim_chk_solar_panels").checked) selected.push("solar_panels");
+
+      const res = await apiFetch("/api/simulate", {
+        method: "POST",
+        body: JSON.stringify({
+          property_id: activeProperty.property_id,
+          selected_retrofits: selected
+        })
+      });
+
+      if (res.ok) {
+        currentSimulation = await res.json();
+        renderSimulationOutcomes(currentSimulation);
+      }
+    }
+
+    function resetWhatIfToggles() {
+      document.querySelectorAll(".retrofit-toggle-card input[type='checkbox']").forEach(cb => cb.checked = false);
+      runLiveSimulation();
+    }
+
+    function renderSimulationOutcomes(sim) {
+      if (!sim) return;
+
+      document.getElementById("res_base_score").innerText = sim.baseline.score;
+      document.getElementById("res_base_tier").innerText = sim.baseline.classification;
+      document.getElementById("res_post_score").innerText = sim.post_retrofit.score;
+      document.getElementById("res_post_tier").innerText = sim.post_retrofit.classification;
+      document.getElementById("res_score_delta").innerText = `+${sim.deltas.score_increase} pts`;
+      document.getElementById("res_tier_change_text").innerText =
+        sim.baseline.classification === sim.post_retrofit.classification
+          ? `Remains ${sim.baseline.classification}`
+          : `Upgraded from ${sim.baseline.classification} to ${sim.post_retrofit.classification}`;
+
+      const elecDelta = sim.deltas.electricity_saving_kwh;
+      document.getElementById("res_elec_delta").innerText =
+        elecDelta >= 0 ? `-${elecDelta} kWh/yr` : `+${Math.abs(elecDelta)} kWh/yr (HP Draw)`;
+      document.getElementById("res_elec_delta").className =
+        elecDelta >= 0 ? "font-bold text-emerald-700" : "font-bold text-rose-600";
+
+      const gasDelta = sim.deltas.gas_saving_kwh;
+      document.getElementById("res_gas_delta").innerText = `-${gasDelta} kWh/yr`;
+      document.getElementById("res_net_saving").innerText = `${sim.deltas.net_energy_saving_kwh} kWh/yr`;
+
+      const maxElec = Math.max(sim.baseline.electricity_kwh, sim.post_retrofit.electricity_kwh, 1);
+      const maxGas = Math.max(sim.baseline.gas_kwh, sim.post_retrofit.gas_kwh, 1);
+      document.getElementById("res_elec_bar").style.width = `${(sim.post_retrofit.electricity_kwh / maxElec) * 100}%`;
+      document.getElementById("res_gas_bar").style.width = `${(sim.post_retrofit.gas_kwh / maxGas) * 100}%`;
+
+      document.getElementById("res_carbon_saved_t").innerText = sim.deltas.carbon_reduction_tonnes.toFixed(2);
+      document.getElementById("res_carbon_pct").innerText = `${sim.deltas.carbon_reduction_pct}% reduction`;
+      document.getElementById("res_carbon_remaining").innerText = `${sim.post_retrofit.carbon_tonnes_co2e} t CO₂e/yr`;
+
+      document.getElementById("res_val_base").innerText = `£${sim.baseline.valuation_gbp.toLocaleString()}`;
+      document.getElementById("res_val_post").innerText = `£${sim.post_retrofit.valuation_gbp.toLocaleString()}`;
+      document.getElementById("res_val_uplift").innerText = `+£${sim.deltas.indicative_valuation_uplift_gbp.toLocaleString()} (+${sim.deltas.indicative_valuation_uplift_pct}%)`;
+
+      const rng = sim.valuation_prediction_range;
+      document.getElementById("res_val_range").innerText =
+        `£${rng.low_valuation_gbp.toLocaleString()} to £${rng.high_valuation_gbp.toLocaleString()} (+${rng.low_uplift_pct}% to +${rng.high_uplift_pct}%)`;
+      document.getElementById("res_val_disclaimer").innerText = sim.disclaimer;
+    }
+
+    async function requestExplanationForCurrentProperty() {
+      if (!currentSimulation || !activeProperty) return;
+      const btn = document.getElementById("btn_req_expl");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Auditing & Explaining...</span>`;
+
+      const res = await apiFetch("/api/explain", {
+        method: "POST",
+        body: JSON.stringify({
+          simulation_result: currentSimulation,
+          property_data: activeProperty
+        })
+      });
+
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <span>Regenerate Explanation</span>`;
+
+      if (res.ok) {
+        const data = await res.json();
+        document.getElementById("det_explanation_content").innerHTML = marked.parse(data.explanation_markdown);
+        document.getElementById("det_expl_provider").innerText =
+          data.provider === 'llm' ? `LLM Advisory (${data.model || 'configured model'})` : 'Audited Deterministic Engine';
+      }
+    }
+
+    // ─── Property Form (Add / Edit) ─────────────────────────────────────────────
+    let editingPropertyId = null;
+
+    function resetPropertyForm() {
+      editingPropertyId = null;
+      document.getElementById("form_page_title").innerText = "Add New Residential Property";
+      document.getElementById("fullPropertyForm").reset();
+      document.getElementById("inp_property_type").value = "Semi-detached";
+      document.getElementById("inp_age").value = "1981-2000";
+      document.getElementById("inp_floor_area").value = "90";
+      document.getElementById("inp_bedrooms").value = "3";
+      document.getElementById("inp_region").value = "North West England";
+      document.getElementById("inp_epc").value = "D";
+      document.getElementById("inp_heating").value = "Gas Boiler (Central Heating)";
+      document.getElementById("inp_insulation").value = "Good (Standard insulation)";
+      document.getElementById("inp_glazing").value = "Double Glazing";
+      document.getElementById("inp_has_solar").checked = false;
+      document.getElementById("inp_has_controls").checked = false;
+      document.getElementById("inp_elec").value = "";
+      document.getElementById("inp_gas").value = "";
+    }
+
+    function setSelectValue(selectId, val) {
+      const sel = document.getElementById(selectId);
+      if (!sel || val === undefined || val === null) return;
+      const strVal = String(val).trim().toLowerCase();
+      for (let i = 0; i < sel.options.length; i++) {
+        if (sel.options[i].value.toLowerCase() === strVal) {
+          sel.selectedIndex = i;
+          return;
+        }
+      }
+      for (let i = 0; i < sel.options.length; i++) {
+        if (sel.options[i].text.toLowerCase() === strVal) {
+          sel.selectedIndex = i;
+          return;
+        }
+      }
+      for (let i = 0; i < sel.options.length; i++) {
+        const optVal = sel.options[i].value.toLowerCase();
+        const optText = sel.options[i].text.toLowerCase();
+        if (optVal.includes(strVal) || strVal.includes(optVal) || optText.includes(strVal) || strVal.includes(optText)) {
+          sel.selectedIndex = i;
+          return;
+        }
+      }
+    }
+
+    async function loadPropertyIntoForm(propertyId) {
+      editingPropertyId = propertyId;
+      document.getElementById("form_page_title").innerText = `Edit Property: ${propertyId}`;
+      const res = await apiFetch(`/api/properties/${propertyId}`);
+      if (!res.ok) {
+        alert("Property not found.");
+        navigateTo('/dashboard');
+        return;
+      }
+      const data = await res.json();
+      const p = data.property;
+
+      document.getElementById("inp_nickname").value = p.nickname || p.address || "";
+      setSelectValue("inp_property_type", p.property_type);
+      setSelectValue("inp_age", p.age || p.construction_age);
+      document.getElementById("inp_floor_area").value = p.floor_area;
+      document.getElementById("inp_bedrooms").value = p.bedrooms;
+      setSelectValue("inp_region", p.region);
+      setSelectValue("inp_epc", p.energy_rating || p.epc_rating);
+      setSelectValue("inp_heating", p.heating || p.heating_system);
+      setSelectValue("inp_insulation", p.insulation || p.insulation_condition);
+      setSelectValue("inp_glazing", p.glazing || p.window_type);
+      document.getElementById("inp_has_solar").checked = !!(p.has_solar_panels || (p.solar && p.solar !== "None"));
+      document.getElementById("inp_has_controls").checked = !!(p.has_smart_controls || (p.smart_controls && p.smart_controls !== "Basic programmer" && p.smart_controls !== "None"));
+      document.getElementById("inp_elec").value = p.annual_electricity_kwh !== undefined ? p.annual_electricity_kwh : (p.baseline_electricity_kwh || "");
+      document.getElementById("inp_gas").value = p.annual_gas_kwh !== undefined ? p.annual_gas_kwh : (p.baseline_gas_kwh !== undefined ? p.baseline_gas_kwh : "");
+    }
+
+    function editCurrentProperty() {
+      if (activeProperty) {
+        navigateTo(`/property/${activeProperty.property_id}/edit`);
+      }
+    }
+
+    async function deleteCurrentProperty() {
+      if (!activeProperty) return;
+      if (!confirm(`Are you sure you want to delete ${activeProperty.property_id}?`)) return;
+
+      const res = await apiFetch(`/api/properties/${activeProperty.property_id}`, {
+        method: "DELETE"
+      });
+      if (res.ok) {
+        alert("Property deleted.");
+        navigateTo('/dashboard');
+      }
+    }
+
+    async function handlePropertyFormSubmit(e) {
+      e.preventDefault();
+      const nicknameVal = document.getElementById("inp_nickname").value.trim();
+      const elecVal = document.getElementById("inp_elec").value.trim();
+      const gasVal = document.getElementById("inp_gas").value.trim();
+
+      const payload = {
+        nickname: nicknameVal || undefined,
+        address: nicknameVal || undefined,
+        property_type: document.getElementById("inp_property_type").value,
+        construction_age: document.getElementById("inp_age").value,
+        age: document.getElementById("inp_age").value,
+        floor_area_sqm: parseFloat(document.getElementById("inp_floor_area").value),
+        floor_area: parseFloat(document.getElementById("inp_floor_area").value),
+        num_bedrooms: parseInt(document.getElementById("inp_bedrooms").value),
+        bedrooms: parseInt(document.getElementById("inp_bedrooms").value),
+        region: document.getElementById("inp_region").value,
+        epc_rating: document.getElementById("inp_epc").value,
+        energy_rating: document.getElementById("inp_epc").value,
+        heating_system: document.getElementById("inp_heating").value,
+        heating: document.getElementById("inp_heating").value,
+        insulation_condition: document.getElementById("inp_insulation").value,
+        insulation: document.getElementById("inp_insulation").value,
+        window_type: document.getElementById("inp_glazing").value,
+        glazing: document.getElementById("inp_glazing").value,
+        has_solar_panels: document.getElementById("inp_has_solar").checked,
+        solar: document.getElementById("inp_has_solar").checked ? "Solar PV" : "None",
+        has_smart_controls: document.getElementById("inp_has_controls").checked,
+        smart_controls: document.getElementById("inp_has_controls").checked ? "Smart thermostat" : "Basic programmer",
+        annual_electricity_kwh: elecVal !== "" ? parseFloat(elecVal) : undefined,
+        annual_gas_kwh: gasVal !== "" ? parseFloat(gasVal) : undefined
+      };
+
+      const endpoint = editingPropertyId ? `/api/properties/${editingPropertyId}` : `/api/properties`;
+      const method = editingPropertyId ? "PUT" : "POST";
+
+      const submitBtn = document.getElementById("btn_submit_property");
+      const origBtnHtml = submitBtn ? submitBtn.innerHTML : "";
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Saving...</span>';
+      }
+
+      try {
+        const res = await apiFetch(endpoint, {
+          method: method,
+          body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          const savedProp = data.property || data;
+          const savedId = savedProp.property_id;
+          activeProperty = savedProp;
+          await loadPropertyDetail(savedId);
+          navigateTo(`/property/${savedId}`);
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          alert(errData.detail || "Error saving property.");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("Network error saving property.");
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = origBtnHtml;
+        }
+      }
+    }
+
+    // ─── Admin Portfolio Loading ────────────────────────────────────────────────
+    async function loadAdminPortfolio() {
+      const summaryRes = await apiFetch("/api/admin/portfolio/summary");
+      if (summaryRes.ok) {
+        const s = await summaryRes.json();
+        document.getElementById("adm_total_props").innerText = s.total_properties;
+        document.getElementById("adm_avg_score").innerText = s.average_green_home_score;
+        document.getElementById("adm_priority_count").innerText = s.priority_remediation_count;
+        document.getElementById("adm_priority_pct").innerText = `${s.priority_remediation_pct}% of stock`;
+        document.getElementById("adm_total_carbon").innerText = `${s.total_baseline_carbon_tonnes_yr.toLocaleString()}`;
+        document.getElementById("adm_carbon_saving").innerText = `${s.total_potential_carbon_saving_tonnes_yr.toLocaleString()}`;
+      }
+
+      const isPriority = document.getElementById("adm_filter_priority").checked;
+      const propsRes = await apiFetch(`/api/admin/portfolio/properties?priority_only=${isPriority}&limit=100`);
+      if (propsRes.ok) {
+        const pData = await propsRes.json();
+        const tbody = document.getElementById("adm_property_table_body");
+        tbody.innerHTML = "";
+        pData.properties.forEach(p => {
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-emerald-50 transition cursor-pointer";
+          tr.tabIndex = 0;
+          tr.setAttribute("role", "button");
+          tr.setAttribute("aria-label", `Open read-only portfolio asset ${p.property_id}`);
+          tr.onclick = () => navigateTo(`/admin/assets/${p.property_id}`);
+          tr.onkeydown = (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              navigateTo(`/admin/assets/${p.property_id}`);
+            }
+          };
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 font-bold text-gray-800">${p.property_id}</td>
+            <td class="py-2.5 px-3 text-gray-600">${p.property_type}</td>
+            <td class="py-2.5 px-3 text-gray-600">${p.region}</td>
+            <td class="py-2.5 px-3 text-gray-600">${p.floor_area} m²</td>
+            <td class="py-2.5 px-3 font-semibold">${p.energy_rating}</td>
+            <td class="py-2.5 px-3 text-gray-500">${p.heating}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-gray-900">${p.green_home_score}</td>
+            <td class="py-2.5 px-3">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${p.is_priority_retrofit ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">
+                ${p.classification}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-right font-bold text-emerald-700">+${p.improvement_potential_pct || 0}%</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      const oppsRes = await apiFetch("/api/admin/portfolio/retrofit-opportunities");
+      if (oppsRes.ok) {
+        const oppData = await oppsRes.json();
+        const oBody = document.getElementById("adm_opportunities_body");
+        oBody.innerHTML = "";
+        oppData.opportunities.forEach(o => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td class="py-2.5 px-4 font-semibold text-gray-900">${o.name}</td>
+            <td class="py-2.5 px-4 text-center font-bold text-gray-800 font-mono">${o.eligible_homes}</td>
+            <td class="py-2.5 px-4 text-right font-mono font-semibold text-gray-800">£${o.total_cost_gbp.toLocaleString()}</td>
+            <td class="py-2.5 px-4 text-right font-mono font-bold text-emerald-700">${o.total_carbon_saving_tonnes.toLocaleString()} t CO₂e</td>
+          `;
+          oBody.appendChild(tr);
+        });
+      }
+    }
+
+    // ─── Initial App Boot ───────────────────────────────────────────────────────
+    window.addEventListener("DOMContentLoaded", async () => {
+      await restoreSession();
+      applyRoleNavigation();
+      renderRoute(window.location.pathname);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+fuel,kg_co2e_per_kwh,source
+electricity,0.20707,DESNZ / Defra 2023 UK Government GHG Conversion Factors (Grid Electricity Generation & Transmission)
+gas,0.18254,DESNZ / Defra 2023 UK Government GHG Conversion Factors (Natural Gas Gross Calorific Value)

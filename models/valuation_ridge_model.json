@@ -1,0 +1,105 @@
+{
+  "alpha": 0.1,
+  "intercept": -99900.0935662169,
+  "weights": [
+    3179.1594481346115,
+    7550.938289681605,
+    777.4847549082373,
+    -20416.60511512387,
+    -1045.276061272214,
+    -177.6871072775779,
+    23616.595854102034,
+    -1977.0275702664521,
+    13270.702100146327,
+    1111.3384827090235,
+    1525.8538013023697,
+    -648.1139194863953,
+    -1337.6923364473082,
+    -13922.088128028014,
+    363767.93469242693,
+    97773.24559976444,
+    38710.32409479767,
+    -56134.5488626387,
+    -79072.34205195849,
+    -115392.95478135678,
+    -66185.10643322463,
+    -92142.52689191297,
+    -91324.02536579197
+  ],
+  "feature_names": [
+    "feat_0",
+    "feat_1",
+    "feat_2",
+    "feat_3",
+    "feat_4",
+    "feat_5",
+    "feat_6",
+    "feat_7",
+    "feat_8",
+    "feat_9",
+    "feat_10",
+    "feat_11",
+    "feat_12",
+    "feat_13",
+    "feat_14",
+    "feat_15",
+    "feat_16",
+    "feat_17",
+    "feat_18",
+    "feat_19",
+    "feat_20",
+    "feat_21",
+    "feat_22"
+  ],
+  "categories": {
+    "property_type": [
+      "Detached",
+      "Semi-detached",
+      "Terraced",
+      "Flat",
+      "Bungalow"
+    ],
+    "age": [
+      "Pre-1900",
+      "1900-1949",
+      "1950-1975",
+      "1976-1990",
+      "1991-2005",
+      "Post-2006"
+    ],
+    "region": [
+      "London",
+      "South East",
+      "South West",
+      "Midlands",
+      "North West",
+      "North East",
+      "Yorkshire",
+      "Scotland",
+      "Wales"
+    ]
+  },
+  "metrics": {
+    "held_out_test_n": 35,
+    "trained_ridge_model": {
+      "alpha": 0.1,
+      "mae_gbp": 39750.54,
+      "rmse_gbp": 53431.5,
+      "r2_score": 0.9072
+    },
+    "simple_baseline": {
+      "name": "Regional / Property Type Mean",
+      "mae_gbp": 57874.25,
+      "rmse_gbp": 77166.37,
+      "r2_score": 0.8065
+    },
+    "outperformance_margin": {
+      "mae_improvement_gbp": 18123.71,
+      "mae_improvement_pct": 31.3,
+      "rmse_improvement_gbp": 23734.87,
+      "rmse_improvement_pct": 30.8,
+      "r2_explained_variance_gain": 0.1007
+    }
+  },
+  "trained": true
+}
